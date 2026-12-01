@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Patchgarden</title>
+    <link rel="stylesheet" href="./styles.css" />
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+        }
+      }
+    </script>
+
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="logo" href="/">Patchgarden</a>
+      <span class="header-note">A growing collection of visual experiments</span>
+    </header>
+
+    <main>
+      <section class="intro">
+        <p class="eyebrow">THE COMMUNITY GARDEN</p>
+        <h1>Ideas grow here.</h1>
+        <p>Browse visual projects and follow the connections between them.</p>
+      </section>
+
+      <section id="garden" aria-label="Connected project graph"></section>
+      <p class="hint">Each thumbnail is a project node. Lines connect related projects.</p>
+      <aside id="project-details" class="details-panel" hidden aria-live="polite">
+  <div class="details-heading">
+    <div>
+      <p id="detail-author" class="detail-author"></p>
+      <h2 id="detail-title"></h2>
+    </div>
+    <button id="close-details" type="button">Close</button>
+  </div>
+
+  <p id="detail-description" class="detail-description"></p>
+  <a id="detail-link" class="detail-link" target="_blank" rel="noopener noreferrer" hidden>
+    Open project ↗
+  </a>
+  <p id="link-placeholder" class="link-placeholder">Project link will appear here.</p>
+</aside>
+    </main>
+  </body>
+</html>
