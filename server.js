@@ -84,6 +84,62 @@ app.get("/api/projects", async (req, res) => {
   }
 });
 
+app.post("/api/projects", async (req, res) => {
+  const { title, author, description, url, thumbnail_url } = req.body;
+
+  if (
+    typeof title !== "string" ||
+    !title.trim() ||
+    typeof author !== "string" ||
+    !author.trim() ||
+    typeof description !== "string" ||
+    !description.trim()
+  ) {
+    return res.status(400).json({
+      error: "Title, author, and description are required.",
+    });
+  }
+
+  const projectUrl = typeof url === "string" ? url.trim() : "";
+  const thumbnailUrl =
+    typeof thumbnail_url === "string" ? thumbnail_url.trim() : "";
+
+  if (!pool) {
+    const project = {
+      id: Date.now(),
+      title: title.trim(),
+      author: author.trim(),
+      description: description.trim(),
+      url: projectUrl,
+      thumbnail_url: thumbnailUrl,
+    };
+
+    localProjects.unshift(project);
+    return res.status(201).json(project);
+  }
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO projects
+         (title, author, description, url, thumbnail_url)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, title, author, description, url, thumbnail_url`,
+      [
+        title.trim(),
+        author.trim(),
+        description.trim(),
+        projectUrl,
+        thumbnailUrl,
+      ]
+    );
+
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error("Could not save project:", error);
+    res.status(500).json({ error: "Could not save project." });
+  }
+});
+
 app.get("/api/health", (req, res) => {
   res.json({ ok: true });
 });
