@@ -163,7 +163,8 @@ h1 {
 }
 
 #project-form input,
-#project-form textarea {
+#project-form textarea,
+#project-form select {
     width: 100%;
     padding: 11px;
     border: 1px solid #536452;
@@ -171,6 +172,11 @@ h1 {
     background: #101915;
     color: #f2f0e8;
     font: inherit;
+}
+
+.detail-parent {
+  color: #a9cd8f;
+  font-size: 0.9rem;
 }
 
 #project-form button {

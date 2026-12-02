@@ -43,6 +43,7 @@
             </div>
 
             <p id="detail-description" class="detail-description"></p>
+            <p id="detail-parent" class="detail-parent" hidden></p>
             <a id="detail-link" class="detail-link" target="_blank" rel="noopener noreferrer" hidden>
                 Open project ↗
             </a>
@@ -68,6 +69,13 @@
                 <label>
                     Description
                     <textarea name="description" required maxlength="500" rows="3"></textarea>
+                </label>
+
+                <label>
+                    Inspired by / remixes (optional)
+                    <select name="parent_project_id" id="parent-project">
+                        <option value="">Independent project</option>
+                    </select>
                 </label>
 
                 <label>
