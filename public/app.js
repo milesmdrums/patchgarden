@@ -244,8 +244,7 @@ const nodes = projects.map((project, index) => {
 
     return {
         mesh,
-        basePosition: project.position,
-        phase: index * 1.8,
+        velocity: new THREE.Vector3(),
     };
 });
 
@@ -286,17 +285,35 @@ const connections = connectionPairs.map(([start, end]) => {
 
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
+const dragPlane = new THREE.Plane();
+const dragPoint = new THREE.Vector3();
 
-function getProjectAtPointer(event) {
+let draggedNode = null;
+let dragMoved = false;
+let pointerStartX = 0;
+let pointerStartY = 0;
+let suppressClickUntil = 0;
+
+function updateRayFromPointer(event) {
     const bounds = renderer.domElement.getBoundingClientRect();
 
     pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
     pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
 
     raycaster.setFromCamera(pointer, camera);
+}
+
+function getNodeAtPointer(event) {
+    updateRayFromPointer(event);
 
     const hits = raycaster.intersectObjects(nodes.map((node) => node.mesh));
-    return hits[0]?.object.userData.project ?? null;
+    if (!hits.length) return null;
+
+    return nodes.find((node) => node.mesh === hits[0].object) ?? null;
+}
+
+function getProjectAtPointer(event) {
+    return getNodeAtPointer(event)?.mesh.userData.project ?? null;
 }
 
 function showProject(project) {
@@ -329,16 +346,81 @@ function showProject(project) {
     detailsPanel.hidden = false;
 }
 
-renderer.domElement.addEventListener("click", (event) => {
-    const project = getProjectAtPointer(event);
+renderer.domElement.style.touchAction = "none";
+renderer.domElement.style.cursor = "grab";
 
-    if (project) {
-        showProject(project);
-    }
+renderer.domElement.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+
+    const node = getNodeAtPointer(event);
+    if (!node) return;
+
+    event.preventDefault();
+
+    draggedNode = node;
+    dragMoved = false;
+    pointerStartX = event.clientX;
+    pointerStartY = event.clientY;
+
+    dragPlane.setFromNormalAndCoplanarPoint(
+        new THREE.Vector3(0, 0, 1),
+        node.mesh.position
+    );
+
+    node.velocity.set(0, 0, 0);
+    renderer.domElement.setPointerCapture(event.pointerId);
+    renderer.domElement.style.cursor = "grabbing";
 });
 
 renderer.domElement.addEventListener("pointermove", (event) => {
-    garden.style.cursor = getProjectAtPointer(event) ? "pointer" : "grab";
+    if (draggedNode) {
+        updateRayFromPointer(event);
+
+        if (raycaster.ray.intersectPlane(dragPlane, dragPoint)) {
+            if (
+                Math.hypot(
+                    event.clientX - pointerStartX,
+                    event.clientY - pointerStartY
+                ) > 3
+            ) {
+                dragMoved = true;
+            }
+
+            draggedNode.mesh.position.copy(dragPoint);
+            draggedNode.velocity.set(0, 0, 0);
+        }
+
+        return;
+    }
+
+    renderer.domElement.style.cursor = getNodeAtPointer(event) ? "grab" : "default";
+});
+
+function stopDragging(event) {
+    if (!draggedNode) return;
+
+    if (dragMoved) {
+        suppressClickUntil = performance.now() + 250;
+    }
+
+    draggedNode = null;
+    renderer.domElement.style.cursor = "grab";
+
+    if (renderer.domElement.hasPointerCapture(event.pointerId)) {
+        renderer.domElement.releasePointerCapture(event.pointerId);
+    }
+}
+
+renderer.domElement.addEventListener("pointerup", stopDragging);
+renderer.domElement.addEventListener("pointercancel", stopDragging);
+
+renderer.domElement.addEventListener("click", (event) => {
+    if (performance.now() < suppressClickUntil) return;
+
+    const project = getProjectAtPointer(event);
+    if (project) {
+        showProject(project);
+    }
 });
 
 document.querySelector("#close-details").addEventListener("click", () => {
@@ -413,17 +495,74 @@ projectForm.addEventListener("submit", async (event) => {
     }
 });
 
+let previousFrameTime = 0;
+
 function animate(time) {
-    const seconds = time * 0.001;
+    const deltaTime =
+        previousFrameTime === 0
+            ? 0
+            : Math.min((time - previousFrameTime) / 1000, 0.05);
 
-    nodes.forEach((node) => {
-        const [x, y, z] = node.basePosition;
+    previousFrameTime = time;
 
-        node.mesh.position.set(
-            x + Math.sin(seconds * 0.5 + node.phase) * 0.18,
-            y + Math.cos(seconds * 0.6 + node.phase) * 0.2,
-            z + Math.sin(seconds * 0.4 + node.phase) * 0.12
+    const forces = nodes.map(() => new THREE.Vector3());
+    const gravityStrength =
+        nodes.length > 1 ? 0.025 / (nodes.length - 1) : 0;
+
+    // Gently attract every pair of nodes and push apart nearby nodes.
+    for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+            const towardOther = nodes[j].mesh.position
+                .clone()
+                .sub(nodes[i].mesh.position);
+
+            const distance = towardOther.length();
+            if (distance === 0) continue;
+
+            forces[i].addScaledVector(towardOther, gravityStrength);
+            forces[j].addScaledVector(towardOther, -gravityStrength);
+
+            const comfortableDistance = 2.8;
+            if (distance < comfortableDistance) {
+                const push = towardOther
+                    .normalize()
+                    .multiplyScalar((comfortableDistance - distance) * 1.8);
+
+                forces[i].sub(push);
+                forces[j].add(push);
+            }
+        }
+    }
+
+    // Connected projects act like they are joined by soft springs.
+    connectionPairs.forEach(([start, end]) => {
+        const towardOther = nodes[end].mesh.position
+            .clone()
+            .sub(nodes[start].mesh.position);
+
+        const distance = towardOther.length();
+        if (distance === 0) return;
+
+        const spring = towardOther.multiplyScalar(
+            ((distance - 4) / distance) * 0.7
         );
+
+        forces[start].add(spring);
+        forces[end].sub(spring);
+    });
+
+    nodes.forEach((node, index) => {
+        if (node === draggedNode) {
+            node.velocity.set(0, 0, 0);
+            return;
+        }
+
+        // A gentle pull toward the middle keeps the garden from drifting away.
+        forces[index].addScaledVector(node.mesh.position, -0.04);
+
+        node.velocity.addScaledVector(forces[index], deltaTime);
+        node.velocity.multiplyScalar(Math.pow(0.92, deltaTime * 60));
+        node.mesh.position.addScaledVector(node.velocity, deltaTime);
     });
 
     connections.forEach(({ line, start, end }) => {
@@ -434,8 +573,6 @@ function animate(time) {
     });
 
     renderer.render(scene, camera);
-
-    // This call schedules the next animation frame.
     requestAnimationFrame(animate);
 }
 

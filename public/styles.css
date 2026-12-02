@@ -5,7 +5,7 @@
 body {
     margin: 0;
     background: #ffffff;
-    color: #000000;
+    color: #646464;
     font-family: Arial, sans-serif;
 }
 
@@ -87,7 +87,7 @@ h1 {
     padding: 22px;
     border: 1px solid #344139;
     border-radius: 12px;
-    background: #282828;
+    background: #000000;
 }
 
 .details-panel[hidden] {
