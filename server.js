@@ -8,37 +8,37 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 const initialProjects = [
-  {
-    title: "Soft Circuit",
-    author: "Mira Chen",
-    description: "A slow-growing network of light and lines.",
-    url: "",
-  },
-  {
-    title: "Window Garden",
-    author: "Jon Bell",
-    description: "Small plants move with the sound of the room.",
-    url: "",
-  },
-  {
-    title: "Signal Bloom",
-    author: "Ari Flores",
-    description: "A flower-like pattern made from shifting signals.",
-    url: "",
-  },
+    {
+        title: "Soft Circuit",
+        author: "Mira Chen",
+        description: "A slow-growing network of light and lines.",
+        url: "",
+    },
+    {
+        title: "Window Garden",
+        author: "Jon Bell",
+        description: "Small plants move with the sound of the room.",
+        url: "",
+    },
+    {
+        title: "Signal Bloom",
+        author: "Ari Flores",
+        description: "A flower-like pattern made from shifting signals.",
+        url: "",
+    },
 ];
 
 const localProjects = initialProjects.map((project, index) => ({
-  id: index + 1,
-  ...project,
+    id: index + 1,
+    ...project,
 }));
 
 const pool = process.env.DATABASE_URL
-  ? new Pool({ connectionString: process.env.DATABASE_URL })
-  : null;
+    ? new Pool({ connectionString: process.env.DATABASE_URL })
+    : null;
 
 async function initializeDatabase() {
-  await pool.query(`
+    await pool.query(`
     CREATE TABLE IF NOT EXISTS projects (
       id SERIAL PRIMARY KEY,
       title TEXT NOT NULL,
@@ -49,115 +49,120 @@ async function initializeDatabase() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+    await pool.query(`
+  ALTER TABLE projects
+  ADD COLUMN IF NOT EXISTS parent_project_id INTEGER
+  REFERENCES projects(id) ON DELETE SET NULL
+`);
 
-  const result = await pool.query(
-    "SELECT COUNT(*)::int AS count FROM projects"
-  );
+    const result = await pool.query(
+        "SELECT COUNT(*)::int AS count FROM projects"
+    );
 
-  if (result.rows[0].count === 0) {
-    for (const project of initialProjects) {
-      await pool.query(
-        `INSERT INTO projects (title, author, description, url)
+    if (result.rows[0].count === 0) {
+        for (const project of initialProjects) {
+            await pool.query(
+                `INSERT INTO projects (title, author, description, url)
          VALUES ($1, $2, $3, $4)`,
-        [project.title, project.author, project.description, project.url]
-      );
+                [project.title, project.author, project.description, project.url]
+            );
+        }
     }
-  }
 }
 
 app.get("/api/projects", async (req, res) => {
-  if (!pool) {
-    return res.json(localProjects);
-  }
+    if (!pool) {
+        return res.json(localProjects);
+    }
 
-  try {
-    const result = await pool.query(
-      `SELECT id, title, author, description, url, thumbnail_url
+    try {
+        const result = await pool.query(
+            `SELECT id, title, author, description, url, thumbnail_url, parent_project_id
        FROM projects
        ORDER BY created_at DESC`
-    );
+        );
 
-    res.json(result.rows);
-  } catch (error) {
-    console.error("Could not load projects:", error);
-    res.status(500).json({ error: "Could not load projects." });
-  }
+        res.json(result.rows);
+    } catch (error) {
+        console.error("Could not load projects:", error);
+        res.status(500).json({ error: "Could not load projects." });
+    }
 });
 
 app.post("/api/projects", async (req, res) => {
-  const { title, author, description, url, thumbnail_url } = req.body;
+    const { title, author, description, url, thumbnail_url } = req.body;
 
-  if (
-    typeof title !== "string" ||
-    !title.trim() ||
-    typeof author !== "string" ||
-    !author.trim() ||
-    typeof description !== "string" ||
-    !description.trim()
-  ) {
-    return res.status(400).json({
-      error: "Title, author, and description are required.",
-    });
-  }
+    if (
+        typeof title !== "string" ||
+        !title.trim() ||
+        typeof author !== "string" ||
+        !author.trim() ||
+        typeof description !== "string" ||
+        !description.trim()
+    ) {
+        return res.status(400).json({
+            error: "Title, author, and description are required.",
+        });
+    }
 
-  const projectUrl = typeof url === "string" ? url.trim() : "";
-  const thumbnailUrl =
-    typeof thumbnail_url === "string" ? thumbnail_url.trim() : "";
+    const projectUrl = typeof url === "string" ? url.trim() : "";
+    const thumbnailUrl =
+        typeof thumbnail_url === "string" ? thumbnail_url.trim() : "";
 
-  if (!pool) {
-    const project = {
-      id: Date.now(),
-      title: title.trim(),
-      author: author.trim(),
-      description: description.trim(),
-      url: projectUrl,
-      thumbnail_url: thumbnailUrl,
-    };
+    if (!pool) {
+        const project = {
+            id: Date.now(),
+            title: title.trim(),
+            author: author.trim(),
+            description: description.trim(),
+            url: projectUrl,
+            thumbnail_url: thumbnailUrl,
+        };
 
-    localProjects.unshift(project);
-    return res.status(201).json(project);
-  }
+        localProjects.unshift(project);
+        return res.status(201).json(project);
+    }
 
-  try {
-    const result = await pool.query(
-      `INSERT INTO projects
+    try {
+        const result = await pool.query(
+            `INSERT INTO projects
          (title, author, description, url, thumbnail_url)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING id, title, author, description, url, thumbnail_url`,
-      [
-        title.trim(),
-        author.trim(),
-        description.trim(),
-        projectUrl,
-        thumbnailUrl,
-      ]
-    );
+            [
+                title.trim(),
+                author.trim(),
+                description.trim(),
+                projectUrl,
+                thumbnailUrl,
+            ]
+        );
 
-    res.status(201).json(result.rows[0]);
-  } catch (error) {
-    console.error("Could not save project:", error);
-    res.status(500).json({ error: "Could not save project." });
-  }
+        res.status(201).json(result.rows[0]);
+    } catch (error) {
+        console.error("Could not save project:", error);
+        res.status(500).json({ error: "Could not save project." });
+    }
 });
 
 app.get("/api/health", (req, res) => {
-  res.json({ ok: true });
+    res.json({ ok: true });
 });
 
 const port = process.env.PORT || 3000;
 
 async function startServer() {
-  if (pool) {
-    await initializeDatabase();
-    console.log("Connected to Postgres.");
-  }
+    if (pool) {
+        await initializeDatabase();
+        console.log("Connected to Postgres.");
+    }
 
-  app.listen(port, "0.0.0.0", () => {
-    console.log(`Patchgarden is running on port ${port}`);
-  });
+    app.listen(port, "0.0.0.0", () => {
+        console.log(`Patchgarden is running on port ${port}`);
+    });
 }
 
 startServer().catch((error) => {
-  console.error("Could not start Patchgarden:", error);
-  process.exit(1);
+    console.error("Could not start Patchgarden:", error);
+    process.exit(1);
 });
