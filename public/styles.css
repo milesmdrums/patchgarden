@@ -4,8 +4,8 @@
 
 body {
     margin: 0;
-    background: #ffffff;
-    color: #646464;
+    background: #000000;
+    color: #ffffff;
     font-family: Arial, sans-serif;
 }
 
@@ -14,7 +14,7 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 22px 7%;
-    border-bottom: 1px solid #1e1e1e;
+    border-bottom: 1px solid #000000;
 }
 
 .logo {
@@ -26,7 +26,7 @@ body {
 
 .header-note,
 .hint {
-    color: #c3cac0;
+    color: #b5b5b5;
 }
 
 main {
@@ -58,7 +58,7 @@ h1 {
     height: 62vh;
     min-height: 420px;
     overflow: hidden;
-    border: 1px solid #7c7c7c;
+    border: 1px solid #ffffff;
     border-radius: 12px;
     background: rgb(0, 0, 0);
 }
