@@ -119,19 +119,43 @@ const nodes = projects.map((project, index) => {
 
   // Replace the generated placeholder with the submitted image, if present.
   if (project.thumbnail_url) {
-    textureLoader.load(
-      project.thumbnail_url,
-      (texture) => {
-        texture.colorSpace = THREE.SRGBColorSpace;
-        material.map = texture;
-        material.needsUpdate = true;
-      },
-      undefined,
-      () => {
-        console.warn(`Could not load thumbnail for "${project.title}".`);
-      }
-    );
-  }
+  textureLoader.load(
+    project.thumbnail_url,
+    (imageTexture) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 320;
+
+      const ctx = canvas.getContext("2d");
+
+      // Draw the image above the caption area.
+      ctx.drawImage(imageTexture.image, 0, 0, 512, 230);
+
+      // Add a dark strip behind the title and author.
+      ctx.fillStyle = "rgba(10, 20, 16, 0.78)";
+      ctx.fillRect(0, 230, 512, 90);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 30px Arial";
+      ctx.fillText(project.title, 24, 270);
+
+      ctx.fillStyle = "#d7dfd4";
+      ctx.font = "19px Arial";
+      ctx.fillText(`by ${project.author}`, 24, 300);
+
+      const captionTexture = new THREE.CanvasTexture(canvas);
+      captionTexture.colorSpace = THREE.SRGBColorSpace;
+
+      material.map = captionTexture;
+      material.needsUpdate = true;
+      imageTexture.dispose();
+    },
+    undefined,
+    () => {
+      console.warn(`Could not load thumbnail for "${project.title}".`);
+    }
+  );
+}
 
   return {
     mesh,
