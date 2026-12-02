@@ -1,6 +1,5 @@
 <!doctype html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,11 +7,11 @@
     <link rel="stylesheet" href="./styles.css" />
 
     <script type="importmap">
-      {
-        "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+            }
         }
-      }
     </script>
 
     <script type="module" src="./app.js"></script>
@@ -26,13 +25,13 @@
 
     <main>
         <section class="intro">
-            <!-- <p class="eyebrow">THE COMMUNITY GARDEN</p> -->
             <h1>patchgarden</h1>
             <p>Browse visual projects and follow the connections between them.</p>
         </section>
 
         <section id="garden" aria-label="Connected project graph"></section>
         <p class="hint">Each thumbnail is a project node. Lines connect related projects.</p>
+
         <aside id="project-details" class="details-panel" hidden aria-live="polite">
             <div class="details-heading">
                 <div>
@@ -49,6 +48,7 @@
             </a>
             <p id="link-placeholder" class="link-placeholder">Project link will appear here.</p>
         </aside>
+
         <section class="submission">
             <h2>Plant a project</h2>
             <p>Add a title, image link, and a link to view or download your project.</p>
@@ -71,13 +71,33 @@
                     <textarea name="description" required maxlength="500" rows="3"></textarea>
                 </label>
 
-                <label>
+                <label for="parent-project-search">
                     Search projects to connect (optional)
-                    <input type="search" id="parent-project-search" placeholder="Search by title or author" />
+                    <div class="project-autocomplete" id="project-autocomplete">
+                        <input
+                            type="search"
+                            id="parent-project-search"
+                            placeholder="Search by title or author"
+                            autocomplete="off"
+                            role="combobox"
+                            aria-autocomplete="list"
+                            aria-controls="parent-project-suggestions"
+                            aria-expanded="false"
+                        />
 
-                    <select name="parent_project_id" id="parent-project">
-                        <option value="">Independent project</option>
-                    </select>
+                        <input
+                            type="hidden"
+                            name="parent_project_id"
+                            id="parent-project-id"
+                        />
+
+                        <div
+                            id="parent-project-suggestions"
+                            class="project-suggestions"
+                            role="listbox"
+                            hidden
+                        ></div>
+                    </div>
                 </label>
 
                 <label>
@@ -96,5 +116,4 @@
         </section>
     </main>
 </body>
-
 </html>
