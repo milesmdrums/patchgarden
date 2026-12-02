@@ -5,7 +5,7 @@
 body {
     margin: 0;
     background: #000000;
-    color: #4a4a4a;
+    color: #ffffff;
     font-family: Arial, sans-serif;
 }
 
@@ -60,7 +60,7 @@ h1 {
     overflow: hidden;
     border: 1px solid #ffffff;
     border-radius: 12px;
-    background: white;
+    background: rgb(0, 84, 3);
 }
 
 #garden canvas {
