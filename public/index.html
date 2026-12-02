@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
-  <head>
+
+<head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Patchgarden</title>
@@ -15,37 +16,75 @@
     </script>
 
     <script type="module" src="./app.js"></script>
-  </head>
-  <body>
+</head>
+
+<body>
     <header class="site-header">
-      <a class="logo" href="/">Patchgarden</a>
-      <span class="header-note">A growing collection of visual experiments</span>
+        <a class="logo" href="/">Patchgarden</a>
+        <span class="header-note">A growing collection of visual experiments</span>
     </header>
 
     <main>
-      <section class="intro">
-        <p class="eyebrow">THE COMMUNITY GARDEN</p>
-        <h1>Ideas grow here.</h1>
-        <p>Browse visual projects and follow the connections between them.</p>
-      </section>
+        <section class="intro">
+            <p class="eyebrow">THE COMMUNITY GARDEN</p>
+            <h1>Ideas grow here.</h1>
+            <p>Browse visual projects and follow the connections between them.</p>
+        </section>
 
-      <section id="garden" aria-label="Connected project graph"></section>
-      <p class="hint">Each thumbnail is a project node. Lines connect related projects.</p>
-      <aside id="project-details" class="details-panel" hidden aria-live="polite">
-  <div class="details-heading">
-    <div>
-      <p id="detail-author" class="detail-author"></p>
-      <h2 id="detail-title"></h2>
-    </div>
-    <button id="close-details" type="button">Close</button>
-  </div>
+        <section id="garden" aria-label="Connected project graph"></section>
+        <p class="hint">Each thumbnail is a project node. Lines connect related projects.</p>
+        <aside id="project-details" class="details-panel" hidden aria-live="polite">
+            <div class="details-heading">
+                <div>
+                    <p id="detail-author" class="detail-author"></p>
+                    <h2 id="detail-title"></h2>
+                </div>
+                <button id="close-details" type="button">Close</button>
+            </div>
 
-  <p id="detail-description" class="detail-description"></p>
-  <a id="detail-link" class="detail-link" target="_blank" rel="noopener noreferrer" hidden>
-    Open project ↗
-  </a>
-  <p id="link-placeholder" class="link-placeholder">Project link will appear here.</p>
-</aside>
+            <p id="detail-description" class="detail-description"></p>
+            <a id="detail-link" class="detail-link" target="_blank" rel="noopener noreferrer" hidden>
+                Open project ↗
+            </a>
+            <p id="link-placeholder" class="link-placeholder">Project link will appear here.</p>
+        </aside>
+        <section class="submission">
+            <h2>Plant a project</h2>
+            <p>Add a title, image link, and a link to view or download your project.</p>
+
+            <form id="project-form">
+                <div class="form-grid">
+                    <label>
+                        Project title
+                        <input name="title" required maxlength="100" />
+                    </label>
+
+                    <label>
+                        Your name
+                        <input name="author" required maxlength="80" />
+                    </label>
+                </div>
+
+                <label>
+                    Description
+                    <textarea name="description" required maxlength="500" rows="3"></textarea>
+                </label>
+
+                <label>
+                    Thumbnail image URL
+                    <input name="thumbnail_url" type="url" placeholder="https://..." />
+                </label>
+
+                <label>
+                    Project access or download URL
+                    <input name="url" type="url" placeholder="https://..." />
+                </label>
+
+                <button type="submit">Add to garden</button>
+                <p id="form-message" role="status"></p>
+            </form>
+        </section>
     </main>
-  </body>
+</body>
+
 </html>
