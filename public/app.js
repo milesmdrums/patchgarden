@@ -127,9 +127,6 @@ document.addEventListener("click", (event) => {
     }
 });
 
-updateParentOptions();
-parentSearch.addEventListener("input", updateParentOptions);
-
 const scene = new THREE.Scene();
 
 const camera = new THREE.PerspectiveCamera(
