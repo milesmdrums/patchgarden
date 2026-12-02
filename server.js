@@ -92,6 +92,10 @@ app.get("/api/projects", async (req, res) => {
 app.post("/api/projects", async (req, res) => {
     const { title, author, description, url, thumbnail_url } = req.body;
 
+    const rawParentId = req.body.parent_project_id;
+    console.log("Received parent_project_id:", rawParentId);
+    const parentProjectId = rawParentId ? Number(rawParentId) : null;
+
     if (
         typeof title !== "string" ||
         !title.trim() ||
@@ -105,11 +109,25 @@ app.post("/api/projects", async (req, res) => {
         });
     }
 
+    if (
+        parentProjectId !== null &&
+        (!Number.isInteger(parentProjectId) || parentProjectId <= 0)
+    ) {
+        return res.status(400).json({ error: "Invalid related project." });
+    }
+
     const projectUrl = typeof url === "string" ? url.trim() : "";
     const thumbnailUrl =
         typeof thumbnail_url === "string" ? thumbnail_url.trim() : "";
 
     if (!pool) {
+        if (
+            parentProjectId !== null &&
+            !localProjects.some((project) => project.id === parentProjectId)
+        ) {
+            return res.status(400).json({ error: "Related project not found." });
+        }
+
         const project = {
             id: Date.now(),
             title: title.trim(),
@@ -117,6 +135,7 @@ app.post("/api/projects", async (req, res) => {
             description: description.trim(),
             url: projectUrl,
             thumbnail_url: thumbnailUrl,
+            parent_project_id: parentProjectId,
         };
 
         localProjects.unshift(project);
@@ -124,17 +143,30 @@ app.post("/api/projects", async (req, res) => {
     }
 
     try {
+        if (parentProjectId !== null) {
+            const parent = await pool.query(
+                "SELECT id FROM projects WHERE id = $1",
+                [parentProjectId]
+            );
+
+            if (parent.rowCount === 0) {
+                return res.status(400).json({ error: "Related project not found." });
+            }
+        }
+
         const result = await pool.query(
             `INSERT INTO projects
-         (title, author, description, url, thumbnail_url)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, title, author, description, url, thumbnail_url`,
+         (title, author, description, url, thumbnail_url, parent_project_id)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, title, author, description, url,
+                 thumbnail_url, parent_project_id`,
             [
                 title.trim(),
                 author.trim(),
                 description.trim(),
                 projectUrl,
                 thumbnailUrl,
+                parentProjectId,
             ]
         );
 
