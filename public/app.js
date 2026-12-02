@@ -1,26 +1,5 @@
 import * as THREE from "three";
 
-const response = await fetch("/api/projects");
-
-if (!response.ok) {
-    throw new Error("The server could not load the projects.");
-}
-
-const projects = await response.json();
-
-const positions = [
-    [-2.7, 0.8, 0],
-    [0, -0.7, -0.5],
-    [2.7, 0.8, 0],
-];
-
-const colors = ["#8d527e", "#47745c", "#3e7180"];
-
-projects.forEach((project, index) => {
-    project.position = positions[index % positions.length];
-    project.color = colors[index % colors.length];
-});
-
 const garden = document.querySelector("#garden");
 const detailsPanel = document.querySelector("#project-details");
 const detailAuthor = document.querySelector("#detail-author");
@@ -28,204 +7,299 @@ const detailTitle = document.querySelector("#detail-title");
 const detailDescription = document.querySelector("#detail-description");
 const detailLink = document.querySelector("#detail-link");
 const linkPlaceholder = document.querySelector("#link-placeholder");
+const projectForm = document.querySelector("#project-form");
+const formMessage = document.querySelector("#form-message");
+
+let projects = [];
+
+try {
+  const response = await fetch("/api/projects");
+
+  if (!response.ok) {
+    throw new Error("The server could not load the projects.");
+  }
+
+  projects = await response.json();
+} catch (error) {
+  garden.textContent = "Could not load projects. Please refresh the page.";
+  console.error(error);
+}
+
+// Assign each project a position and a placeholder color.
+const colors = ["#8d527e", "#47745c", "#3e7180", "#a66c48"];
+
+const radius = Math.min(3.6, 1.6 + Math.sqrt(projects.length) * 0.65);
+
+projects.forEach((project, index) => {
+  const angle = (index / projects.length) * Math.PI * 2;
+
+  project.position = [
+    Math.cos(angle) * radius * 1.15,
+    Math.sin(angle) * radius * 0.62,
+    Math.sin(angle) * 0.25,
+  ];
+
+  project.color = colors[index % colors.length];
+});
 
 const scene = new THREE.Scene();
 
 const camera = new THREE.PerspectiveCamera(
-    45,
-    garden.clientWidth / garden.clientHeight,
-    0.1,
-    100
+  45,
+  garden.clientWidth / garden.clientHeight,
+  0.1,
+  100
 );
 camera.position.z = 9;
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  alpha: true,
+});
+
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(garden.clientWidth, garden.clientHeight);
 garden.appendChild(renderer.domElement);
 
-function makeThumbnail(project) {
-    if (project.thumbnail_url) {
-        const texture = new THREE.TextureLoader().load(project.thumbnail_url);
-        texture.colorSpace = THREE.SRGBColorSpace;
-        return texture;
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = 512;
-    canvas.height = 320;
+function makePlaceholderThumbnail(project) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 320;
 
-    const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d");
 
-    ctx.fillStyle = project.color;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = project.color;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.globalAlpha = 0.35;
-    ctx.fillStyle = "#f4e8c1";
-    ctx.beginPath();
-    ctx.arc(360, 115, 80, 0, Math.PI * 2);
-    ctx.fill();
+  ctx.globalAlpha = 0.35;
+  ctx.fillStyle = "#f4e8c1";
+  ctx.beginPath();
+  ctx.arc(360, 115, 80, 0, Math.PI * 2);
+  ctx.fill();
 
-    ctx.strokeStyle = "#f4e8c1";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.ellipse(360, 115, 145, 48, -0.4, 0, Math.PI * 2);
-    ctx.stroke();
+  ctx.strokeStyle = "#f4e8c1";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.ellipse(360, 115, 145, 48, -0.4, 0, Math.PI * 2);
+  ctx.stroke();
 
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = "rgba(10, 20, 16, 0.72)";
-    ctx.fillRect(0, 230, 512, 90);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "rgba(10, 20, 16, 0.72)";
+  ctx.fillRect(0, 230, 512, 90);
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 30px Arial";
-    ctx.fillText(project.title, 24, 270);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 30px Arial";
+  ctx.fillText(project.title, 24, 270);
 
-    ctx.fillStyle = "#d7dfd4";
-    ctx.font = "19px Arial";
-    ctx.fillText(`by ${project.author}`, 24, 300);
+  ctx.fillStyle = "#d7dfd4";
+  ctx.font = "19px Arial";
+  ctx.fillText(`by ${project.author}`, 24, 300);
 
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return texture;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
+const textureLoader = new THREE.TextureLoader();
+
 const nodes = projects.map((project, index) => {
-    const material = new THREE.MeshBasicMaterial({
-        map: makeThumbnail(project),
-        side: THREE.DoubleSide,
-    });
+  const material = new THREE.MeshBasicMaterial({
+    map: makePlaceholderThumbnail(project),
+    side: THREE.DoubleSide,
+  });
 
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.375), material);
-    mesh.position.set(...project.position);
-    mesh.userData.project = project;
-    scene.add(mesh);
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.2, 1.375),
+    material
+  );
 
-    return {
-        mesh,
-        basePosition: project.position,
-        phase: index * 1.8,
-    };
+  mesh.position.set(...project.position);
+  mesh.userData.project = project;
+  scene.add(mesh);
+
+  // Replace the generated placeholder with the submitted image, if present.
+  if (project.thumbnail_url) {
+    textureLoader.load(
+      project.thumbnail_url,
+      (texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        material.map = texture;
+        material.needsUpdate = true;
+      },
+      undefined,
+      () => {
+        console.warn(`Could not load thumbnail for "${project.title}".`);
+      }
+    );
+  }
+
+  return {
+    mesh,
+    basePosition: project.position,
+    phase: index * 1.8,
+  };
 });
 
-const connections = [[0, 1], [1, 2]].map(([start, end]) => {
-    const geometry = new THREE.BufferGeometry();
-    const material = new THREE.LineBasicMaterial({
-        color: 0xa9cd8f,
-        transparent: true,
-        opacity: 0.65,
-    });
+// Connect each project to the next one in the current list.
+const connectionPairs = projects
+  .slice(1)
+  .map((project, index) => [index, index + 1]);
 
-    const line = new THREE.Line(geometry, material);
-    scene.add(line);
-    return { line, start, end };
+const connections = connectionPairs.map(([start, end]) => {
+  const geometry = new THREE.BufferGeometry();
+  const material = new THREE.LineBasicMaterial({
+    color: 0xa9cd8f,
+    transparent: true,
+    opacity: 0.65,
+  });
+
+  const line = new THREE.Line(geometry, material);
+  scene.add(line);
+
+  return { line, start, end };
 });
 
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 
 function getProjectAtPointer(event) {
-    const bounds = renderer.domElement.getBoundingClientRect();
+  const bounds = renderer.domElement.getBoundingClientRect();
 
-    pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
-    pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
+  pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+  pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
 
-    raycaster.setFromCamera(pointer, camera);
+  raycaster.setFromCamera(pointer, camera);
 
-    const hits = raycaster.intersectObjects(nodes.map((node) => node.mesh));
-    return hits[0]?.object.userData.project ?? null;
+  const hits = raycaster.intersectObjects(nodes.map((node) => node.mesh));
+  return hits[0]?.object.userData.project ?? null;
 }
 
 function showProject(project) {
-    detailAuthor.textContent = `by ${project.author}`;
-    detailTitle.textContent = project.title;
-    detailDescription.textContent = project.description;
+  detailAuthor.textContent = `by ${project.author}`;
+  detailTitle.textContent = project.title;
+  detailDescription.textContent = project.description;
 
-    if (project.url) {
-        detailLink.href = project.url;
-        detailLink.hidden = false;
-        linkPlaceholder.hidden = true;
-    } else {
-        detailLink.hidden = true;
-        linkPlaceholder.hidden = false;
-    }
+  if (project.url) {
+    detailLink.href = project.url;
+    detailLink.hidden = false;
+    linkPlaceholder.hidden = true;
+  } else {
+    detailLink.hidden = true;
+    linkPlaceholder.hidden = false;
+  }
 
-    detailsPanel.hidden = false;
+  detailsPanel.hidden = false;
 }
 
 renderer.domElement.addEventListener("click", (event) => {
-    const project = getProjectAtPointer(event);
-    if (project) showProject(project);
+  const project = getProjectAtPointer(event);
+
+  if (project) {
+    showProject(project);
+  }
 });
 
 renderer.domElement.addEventListener("pointermove", (event) => {
-    garden.style.cursor = getProjectAtPointer(event) ? "pointer" : "grab";
+  garden.style.cursor = getProjectAtPointer(event) ? "pointer" : "grab";
 });
 
 document.querySelector("#close-details").addEventListener("click", () => {
-    detailsPanel.hidden = true;
+  detailsPanel.hidden = true;
+});
+
+function isHttpUrlOrEmpty(value) {
+  if (!value) {
+    return true;
+  }
+
+  try {
+    const parsedUrl = new URL(value);
+    return parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+// Register the form listener once, outside animate().
+let isSubmitting = false;
+
+projectForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (isSubmitting) {
+    return;
+  }
+
+  const submitButton = projectForm.querySelector('button[type="submit"]');
+  const project = Object.fromEntries(new FormData(projectForm).entries());
+
+  if (
+    !isHttpUrlOrEmpty(project.url) ||
+    !isHttpUrlOrEmpty(project.thumbnail_url)
+  ) {
+    formMessage.textContent = "Please use an http or https URL.";
+    return;
+  }
+
+  isSubmitting = true;
+  submitButton.disabled = true;
+  formMessage.textContent = "Saving project...";
+
+  try {
+    const response = await fetch("/api/projects", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(project),
+    });
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(result.error || "The server could not save the project.");
+    }
+
+    formMessage.textContent = "Project saved. Refreshing the garden...";
+    window.location.reload();
+  } catch (error) {
+    formMessage.textContent = error.message;
+    isSubmitting = false;
+    submitButton.disabled = false;
+  }
 });
 
 function animate(time) {
-    const seconds = time * 0.001;
+  const seconds = time * 0.001;
 
-    nodes.forEach((node) => {
-        const [x, y, z] = node.basePosition;
+  nodes.forEach((node) => {
+    const [x, y, z] = node.basePosition;
 
-        node.mesh.position.set(
-            x + Math.sin(seconds * 0.5 + node.phase) * 0.18,
-            y + Math.cos(seconds * 0.6 + node.phase) * 0.2,
-            z + Math.sin(seconds * 0.4 + node.phase) * 0.12
-        );
-    });
+    node.mesh.position.set(
+      x + Math.sin(seconds * 0.5 + node.phase) * 0.18,
+      y + Math.cos(seconds * 0.6 + node.phase) * 0.2,
+      z + Math.sin(seconds * 0.4 + node.phase) * 0.12
+    );
+  });
 
-    connections.forEach(({ line, start, end }) => {
-        line.geometry.setFromPoints([
-            nodes[start].mesh.position,
-            nodes[end].mesh.position,
-        ]);
-    });
+  connections.forEach(({ line, start, end }) => {
+    line.geometry.setFromPoints([
+      nodes[start].mesh.position,
+      nodes[end].mesh.position,
+    ]);
+  });
 
-    renderer.render(scene, camera);
+  renderer.render(scene, camera);
 
-    const projectForm = document.querySelector("#project-form");
-    const formMessage = document.querySelector("#form-message");
-
-    projectForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        formMessage.textContent = "Saving project...";
-
-        const project = Object.fromEntries(
-            new FormData(projectForm).entries()
-        );
-
-        try {
-            const response = await fetch("/api/projects", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(project),
-            });
-
-            const result = await response.json().catch(() => ({}));
-
-            if (!response.ok) {
-                throw new Error(result.error || "The server could not save the project.");
-            }
-
-            formMessage.textContent = "Project saved. Refreshing the garden...";
-            window.location.reload();
-        } catch (error) {
-            formMessage.textContent = error.message;
-        }
-    });
-
-    requestAnimationFrame(animate);
+  // This call schedules the next animation frame.
+  requestAnimationFrame(animate);
 }
 
 window.addEventListener("resize", () => {
-    camera.aspect = garden.clientWidth / garden.clientHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(garden.clientWidth, garden.clientHeight);
+  camera.aspect = garden.clientWidth / garden.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(garden.clientWidth, garden.clientHeight);
 });
 
+// This call starts the animation loop.
 requestAnimationFrame(animate);
