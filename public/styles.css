@@ -4,8 +4,8 @@
 
 body {
     margin: 0;
-    background: #101915;
-    color: #f2f0e8;
+    background: #000000;
+    color: #ffffff;
     font-family: Arial, sans-serif;
 }
 
@@ -14,11 +14,11 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 22px 7%;
-    border-bottom: 1px solid #344139;
+    border-bottom: 1px solid #1e1e1e;
 }
 
 .logo {
-    color: #e3f0d6;
+    color: #ffffff;
     font-size: 1.25rem;
     font-weight: bold;
     text-decoration: none;
@@ -26,7 +26,7 @@ body {
 
 .header-note,
 .hint {
-    color: #aeb9aa;
+    color: #c3cac0;
 }
 
 main {
@@ -58,9 +58,9 @@ h1 {
     height: 62vh;
     min-height: 420px;
     overflow: hidden;
-    border: 1px solid #344139;
+    border: 1px solid #ffffff;
     border-radius: 12px;
-    background: radial-gradient(ellipse at center, #20352a, #111a16 72%);
+    background: white;
 }
 
 #garden canvas {
