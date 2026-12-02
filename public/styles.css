@@ -175,8 +175,54 @@ h1 {
 }
 
 .detail-parent {
-  color: #a9cd8f;
-  font-size: 0.9rem;
+    color: #a9cd8f;
+    font-size: 0.9rem;
+}
+
+.project-autocomplete {
+    position: relative;
+    width: 100%;
+}
+
+.project-suggestions[hidden] {
+    display: none;
+}
+
+.project-suggestions:not([hidden]) {
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid #536452;
+    border-radius: 6px;
+    background: #19231d;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+#project-form .project-suggestion {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #f2f0e8;
+    font-weight: normal;
+    text-align: left;
+    cursor: pointer;
+}
+
+#project-form .project-suggestion:hover,
+#project-form .project-suggestion:focus-visible {
+    background: #29392f;
+}
+
+.project-suggestions-empty {
+    padding: 10px 12px;
+    color: #aeb9aa;
 }
 
 #project-form button {

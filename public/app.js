@@ -43,47 +43,89 @@ projects.forEach((project, index) => {
     project.color = colors[index % colors.length];
 });
 
-const parentSelect = document.querySelector("#parent-project");
 const parentSearch = document.querySelector("#parent-project-search");
+const parentProjectIdInput = document.querySelector("#parent-project-id");
+const parentAutocomplete = document.querySelector("#project-autocomplete");
+const parentSuggestions = document.querySelector("#parent-project-suggestions");
 
-function updateParentOptions() {
+function getProjectMatchScore(project, searchText) {
+    if (!searchText) return 0;
+
+    const title = project.title.toLowerCase();
+    const author = project.author.toLowerCase();
+
+    if (title === searchText) return 0;
+    if (title.startsWith(searchText)) return 1;
+    if (title.includes(searchText)) return 2;
+    if (author.startsWith(searchText)) return 3;
+    if (author.includes(searchText)) return 4;
+
+    return null;
+}
+
+function showProjectSuggestions() {
     const searchText = parentSearch.value.trim().toLowerCase();
-    const previouslySelected = parentSelect.value;
 
-    parentSelect.replaceChildren();
+    const matches = projects
+        .map((project) => ({
+            project,
+            score: getProjectMatchScore(project, searchText),
+        }))
+        .filter((match) => match.score !== null)
+        .sort((a, b) => a.score - b.score)
+        .slice(0, 8);
 
-    const independentOption = document.createElement("option");
-    independentOption.value = "";
-    independentOption.textContent = "Independent project";
-    parentSelect.append(independentOption);
-
-    const matches = projects.filter((project) => {
-        const searchableText = `${project.title} ${project.author}`.toLowerCase();
-        return searchableText.includes(searchText);
-    });
-
-    matches.forEach((project) => {
-        const option = document.createElement("option");
-        option.value = String(project.id);
-        option.textContent = `${project.title} — ${project.author}`;
-        parentSelect.append(option);
-    });
+    parentSuggestions.replaceChildren();
 
     if (matches.length === 0) {
-        const noResultsOption = document.createElement("option");
-        noResultsOption.disabled = true;
-        noResultsOption.textContent = "No matching projects";
-        parentSelect.append(noResultsOption);
+        const message = document.createElement("div");
+        message.className = "project-suggestions-empty";
+        message.textContent = "No matching projects";
+        parentSuggestions.append(message);
+    } else {
+        matches.forEach(({ project }) => {
+            const option = document.createElement("button");
+            option.type = "button";
+            option.className = "project-suggestion";
+            option.setAttribute("role", "option");
+            option.textContent = `${project.title} — ${project.author}`;
+
+            option.addEventListener("click", () => {
+                parentSearch.value = `${project.title} — ${project.author}`;
+                parentProjectIdInput.value = String(project.id);
+                parentSuggestions.hidden = true;
+                parentSearch.setAttribute("aria-expanded", "false");
+            });
+
+            parentSuggestions.append(option);
+        });
     }
 
-    const selectionStillExists = Array.from(parentSelect.options).some(
-        (option) => option.value === previouslySelected
-    );
-
-    if (selectionStillExists) {
-        parentSelect.value = previouslySelected;
-    }
+    parentSuggestions.hidden = false;
+    parentSearch.setAttribute("aria-expanded", "true");
 }
+
+parentSearch.addEventListener("focus", showProjectSuggestions);
+
+parentSearch.addEventListener("input", () => {
+    // Typing again clears any previous selection until the user chooses a suggestion.
+    parentProjectIdInput.value = "";
+    showProjectSuggestions();
+});
+
+parentSearch.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        parentSuggestions.hidden = true;
+        parentSearch.setAttribute("aria-expanded", "false");
+    }
+});
+
+document.addEventListener("click", (event) => {
+    if (!parentAutocomplete.contains(event.target)) {
+        parentSuggestions.hidden = true;
+        parentSearch.setAttribute("aria-expanded", "false");
+    }
+});
 
 updateParentOptions();
 parentSearch.addEventListener("input", updateParentOptions);
@@ -331,6 +373,12 @@ projectForm.addEventListener("submit", async (event) => {
 
     const submitButton = projectForm.querySelector('button[type="submit"]');
     const project = Object.fromEntries(new FormData(projectForm).entries());
+
+    if (parentSearch.value.trim() && !parentProjectIdInput.value) {
+        formMessage.textContent =
+            "Choose a project from the suggestions, or clear the search.";
+        return;
+    }
 
     if (
         !isHttpUrlOrEmpty(project.url) ||
