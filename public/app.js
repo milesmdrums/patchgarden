@@ -522,11 +522,11 @@ function animate(time) {
             forces[i].addScaledVector(towardOther, gravityStrength);
             forces[j].addScaledVector(towardOther, -gravityStrength);
 
-            const comfortableDistance = 2.8;
+            const comfortableDistance = 3.4;
             if (distance < comfortableDistance) {
                 const push = towardOther
                     .normalize()
-                    .multiplyScalar((comfortableDistance - distance) * 1.8);
+                    .multiplyScalar((comfortableDistance - distance) * 1.2);
 
                 forces[i].sub(push);
                 forces[j].add(push);
