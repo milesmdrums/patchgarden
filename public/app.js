@@ -44,13 +44,49 @@ projects.forEach((project, index) => {
 });
 
 const parentSelect = document.querySelector("#parent-project");
+const parentSearch = document.querySelector("#parent-project-search");
 
-projects.forEach((project) => {
-    const option = document.createElement("option");
-    option.value = String(project.id);
-    option.textContent = `${project.title} — ${project.author}`;
-    parentSelect.append(option);
-});
+function updateParentOptions() {
+    const searchText = parentSearch.value.trim().toLowerCase();
+    const previouslySelected = parentSelect.value;
+
+    parentSelect.replaceChildren();
+
+    const independentOption = document.createElement("option");
+    independentOption.value = "";
+    independentOption.textContent = "Independent project";
+    parentSelect.append(independentOption);
+
+    const matches = projects.filter((project) => {
+        const searchableText = `${project.title} ${project.author}`.toLowerCase();
+        return searchableText.includes(searchText);
+    });
+
+    matches.forEach((project) => {
+        const option = document.createElement("option");
+        option.value = String(project.id);
+        option.textContent = `${project.title} — ${project.author}`;
+        parentSelect.append(option);
+    });
+
+    if (matches.length === 0) {
+        const noResultsOption = document.createElement("option");
+        noResultsOption.disabled = true;
+        noResultsOption.textContent = "No matching projects";
+        parentSelect.append(noResultsOption);
+    }
+
+    const selectionStillExists = Array.from(parentSelect.options).some(
+        (option) => option.value === previouslySelected
+    );
+
+    if (selectionStillExists) {
+        parentSelect.value = previouslySelected;
+    }
+}
+
+updateParentOptions();
+parentSearch.addEventListener("input", updateParentOptions);
 
 const scene = new THREE.Scene();
 
