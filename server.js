@@ -37,6 +37,23 @@ const pool = process.env.DATABASE_URL
     ? new Pool({ connectionString: process.env.DATABASE_URL })
     : null;
 
+function isHttpUrlOrEmpty(value) {
+    if (value === "") {
+        return true;
+    }
+
+    if (typeof value !== "string") {
+        return false;
+    }
+
+    try {
+        const parsedUrl = new URL(value);
+        return parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:";
+    } catch {
+        return false;
+    }
+}
+
 async function initializeDatabase() {
     await pool.query(`
     CREATE TABLE IF NOT EXISTS projects (
@@ -119,6 +136,15 @@ app.post("/api/projects", async (req, res) => {
     const projectUrl = typeof url === "string" ? url.trim() : "";
     const thumbnailUrl =
         typeof thumbnail_url === "string" ? thumbnail_url.trim() : "";
+
+    if (
+        !isHttpUrlOrEmpty(projectUrl) ||
+        !isHttpUrlOrEmpty(thumbnailUrl)
+    ) {
+        return res.status(400).json({
+            error: "Project and thumbnail URLs must use http or https.",
+        });
+    }
 
     if (!pool) {
         if (
