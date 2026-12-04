@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import { Line2 } from "three/addons/lines/Line2.js";
+import { LineGeometry } from "three/addons/lines/LineGeometry.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 
 const garden = document.querySelector("#garden");
 const detailsPanel = document.querySelector("#project-details");
@@ -220,6 +223,7 @@ const nodes = projects.map((project, index) => {
 
     mesh.position.set(...project.position);
     mesh.userData.project = project;
+    mesh.renderOrder = 1;
     scene.add(mesh);
 
     // Replace the generated placeholder with the submitted image, if present.
@@ -289,15 +293,33 @@ const connectionPairs = projects
     })
     .filter(([parentIndex, childIndex]) => parentIndex >= 0 && childIndex >= 0);
 
+const lineDepthOffset = 0.025;
+
 const connections = connectionPairs.map(([start, end]) => {
-    const geometry = new THREE.BufferGeometry();
-    const material = new THREE.LineBasicMaterial({
+    const startPosition = nodes[start].mesh.position;
+    const endPosition = nodes[end].mesh.position;
+
+    const geometry = new LineGeometry();
+    geometry.setPositions([
+        startPosition.x,
+        startPosition.y,
+        startPosition.z - lineDepthOffset,
+        endPosition.x,
+        endPosition.y,
+        endPosition.z - lineDepthOffset,
+    ]);
+
+    const material = new LineMaterial({
         color: 0xa9cd8f,
         transparent: true,
         opacity: 0.65,
+        linewidth: 2,
+        depthTest: true,
+        depthWrite: false,
     });
 
-    const line = new THREE.Line(geometry, material);
+    const line = new Line2(geometry, material);
+    line.renderOrder = 0;
     scene.add(line);
 
     return { line, start, end };
@@ -671,11 +693,18 @@ function animate(time) {
     });
 
     connections.forEach(({ line, start, end }) => {
-        line.geometry.setFromPoints([
-            nodes[start].mesh.position,
-            nodes[end].mesh.position,
-        ]);
-    });
+    const startPosition = nodes[start].mesh.position;
+    const endPosition = nodes[end].mesh.position;
+
+    line.geometry.setPositions([
+        startPosition.x,
+        startPosition.y,
+        startPosition.z - lineDepthOffset,
+        endPosition.x,
+        endPosition.y,
+        endPosition.z - lineDepthOffset,
+    ]);
+});
 
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
