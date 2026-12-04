@@ -128,6 +128,7 @@ document.addEventListener("click", (event) => {
 });
 
 const scene = new THREE.Scene();
+const cameraTarget = new THREE.Vector3(0, 0, 0);
 
 const camera = new THREE.PerspectiveCamera(
     45,
@@ -136,6 +137,7 @@ const camera = new THREE.PerspectiveCamera(
     100
 );
 camera.position.z = 9;
+camera.lookAt(cameraTarget);
 
 const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -187,16 +189,32 @@ function makePlaceholderThumbnail(project) {
 
 const textureLoader = new THREE.TextureLoader();
 
+// Count how many projects list each project as their parent.
+const childCounts = new Map();
+
+projects.forEach((project) => {
+    if (project.parent_project_id == null) return;
+
+    const parentId = String(project.parent_project_id);
+    childCounts.set(parentId, (childCounts.get(parentId) || 0) + 1);
+});
+
+
 const nodes = projects.map((project, index) => {
     const material = new THREE.MeshBasicMaterial({
         map: makePlaceholderThumbnail(project),
         side: THREE.DoubleSide,
     });
 
+    // Smaller thumbnails grow according to their number of child projects.
+    const childCount = childCounts.get(String(project.id)) || 0;
+    const nodeSize = 0.8 + Math.min(childCount * 0.12, 0.6);
+
     const mesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.2, 1.375),
+        new THREE.PlaneGeometry(1.6, 1),
         material
     );
+    mesh.scale.setScalar(nodeSize);
 
     mesh.position.set(...project.position);
     mesh.userData.project = project;
@@ -287,9 +305,12 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const dragPlane = new THREE.Plane();
 const dragPoint = new THREE.Vector3();
+const panCameraStart = new THREE.Vector3();
+const panTargetStart = new THREE.Vector3();
 
 let draggedNode = null;
-let dragMoved = false;
+let isPanning = false;
+let pointerMoved = false;
 let pointerStartX = 0;
 let pointerStartY = 0;
 let suppressClickUntil = 0;
@@ -352,22 +373,29 @@ renderer.domElement.style.cursor = "grab";
 renderer.domElement.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
 
-    const node = getNodeAtPointer(event);
-    if (!node) return;
-
     event.preventDefault();
 
-    draggedNode = node;
-    dragMoved = false;
     pointerStartX = event.clientX;
     pointerStartY = event.clientY;
+    pointerMoved = false;
 
-    dragPlane.setFromNormalAndCoplanarPoint(
-        new THREE.Vector3(0, 0, 1),
-        node.mesh.position
-    );
+    const node = getNodeAtPointer(event);
 
-    node.velocity.set(0, 0, 0);
+    if (node) {
+        draggedNode = node;
+
+        dragPlane.setFromNormalAndCoplanarPoint(
+            new THREE.Vector3(0, 0, 1),
+            node.mesh.position
+        );
+
+        node.velocity.set(0, 0, 0);
+    } else {
+        isPanning = true;
+        panCameraStart.copy(camera.position);
+        panTargetStart.copy(cameraTarget);
+    }
+
     renderer.domElement.setPointerCapture(event.pointerId);
     renderer.domElement.style.cursor = "grabbing";
 });
@@ -383,7 +411,7 @@ renderer.domElement.addEventListener("pointermove", (event) => {
                     event.clientY - pointerStartY
                 ) > 3
             ) {
-                dragMoved = true;
+                pointerMoved = true;
             }
 
             draggedNode.mesh.position.copy(dragPoint);
@@ -393,17 +421,44 @@ renderer.domElement.addEventListener("pointermove", (event) => {
         return;
     }
 
+    if (isPanning) {
+        const deltaX = event.clientX - pointerStartX;
+        const deltaY = event.clientY - pointerStartY;
+
+        if (Math.hypot(deltaX, deltaY) > 3) {
+            pointerMoved = true;
+        }
+
+        const viewHeight =
+            2 *
+            Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
+            camera.position.distanceTo(cameraTarget);
+        const unitsPerPixel = viewHeight / renderer.domElement.clientHeight;
+
+        const panOffset = new THREE.Vector3(
+            -deltaX * unitsPerPixel,
+            deltaY * unitsPerPixel,
+            0
+        );
+
+        cameraTarget.copy(panTargetStart).add(panOffset);
+        camera.position.copy(panCameraStart).add(panOffset);
+        camera.lookAt(cameraTarget);
+        return;
+    }
+
     renderer.domElement.style.cursor = getNodeAtPointer(event) ? "grab" : "default";
 });
 
-function stopDragging(event) {
-    if (!draggedNode) return;
+function stopPointerAction(event) {
+    if (!draggedNode && !isPanning) return;
 
-    if (dragMoved) {
+    if (pointerMoved) {
         suppressClickUntil = performance.now() + 250;
     }
 
     draggedNode = null;
+    isPanning = false;
     renderer.domElement.style.cursor = "grab";
 
     if (renderer.domElement.hasPointerCapture(event.pointerId)) {
@@ -411,8 +466,8 @@ function stopDragging(event) {
     }
 }
 
-renderer.domElement.addEventListener("pointerup", stopDragging);
-renderer.domElement.addEventListener("pointercancel", stopDragging);
+renderer.domElement.addEventListener("pointerup", stopPointerAction);
+renderer.domElement.addEventListener("pointercancel", stopPointerAction);
 
 renderer.domElement.addEventListener("click", (event) => {
     if (performance.now() < suppressClickUntil) return;
@@ -422,6 +477,25 @@ renderer.domElement.addEventListener("click", (event) => {
         showProject(project);
     }
 });
+
+renderer.domElement.addEventListener(
+    "wheel",
+    (event) => {
+        event.preventDefault();
+
+        const cameraOffset = camera.position.clone().sub(cameraTarget);
+        const newDistance = THREE.MathUtils.clamp(
+            cameraOffset.length() * Math.exp(event.deltaY * 0.001),
+            4,
+            30
+        );
+
+        cameraOffset.setLength(newDistance);
+        camera.position.copy(cameraTarget).add(cameraOffset);
+        camera.lookAt(cameraTarget);
+    },
+    { passive: false }
+);
 
 document.querySelector("#close-details").addEventListener("click", () => {
     detailsPanel.hidden = true;
@@ -557,8 +631,11 @@ function animate(time) {
             return;
         }
 
-        // A gentle pull toward the middle keeps the garden from drifting away.
-        forces[index].addScaledVector(node.mesh.position, -0.04);
+        // Keep the node cluster centered on the current panned view.
+        forces[index].addScaledVector(
+            node.mesh.position.clone().sub(cameraTarget),
+            -0.04
+        );
 
         node.velocity.addScaledVector(forces[index], deltaTime);
         node.velocity.multiplyScalar(Math.pow(0.92, deltaTime * 60));
