@@ -480,10 +480,21 @@ renderer.domElement.addEventListener("pointercancel", stopPointerAction);
 renderer.domElement.addEventListener("click", (event) => {
     if (performance.now() < suppressClickUntil) return;
 
-    const project = getProjectAtPointer(event);
-    if (project) {
-        showProject(project);
+    const node = getNodeAtPointer(event);
+    if (!node) return;
+
+    const project = node.mesh.userData.project;
+    showProject(project);
+
+    // Focus the clicked node and ease the camera toward a closer view.
+    const cameraOffset = cameraPositionGoal.clone().sub(cameraTargetGoal);
+    if (cameraOffset.lengthSq() < 0.0001) {
+        cameraOffset.set(0, 0, 1);
     }
+
+    cameraOffset.setLength(6.5);
+    cameraTargetGoal.copy(node.mesh.position);
+    cameraPositionGoal.copy(cameraTargetGoal).add(cameraOffset);
 });
 
 renderer.domElement.addEventListener(
@@ -596,7 +607,7 @@ function animate(time) {
 
     const forces = nodes.map(() => new THREE.Vector3());
     const gravityStrength =
-        nodes.length > 1 ? 0.025 / (nodes.length - 1) : 0;
+        nodes.length > 1 ? 0.05 / (nodes.length - 1) : 0;
 
     // Gently attract every pair of nodes and push apart nearby nodes.
     for (let i = 0; i < nodes.length; i++) {
