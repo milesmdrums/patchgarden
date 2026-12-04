@@ -310,11 +310,10 @@ const connections = connectionPairs.map(([start, end]) => {
     ]);
 
     const material = new LineMaterial({
-        color: 0xa9cd8f,
-        transparent: true,
-        opacity: 0.65,
+        color: 0x6e855d,
         linewidth: 2,
-        depthTest: true,
+        transparent: false,
+        depthTest: false,
         depthWrite: false,
     });
 
@@ -693,18 +692,18 @@ function animate(time) {
     });
 
     connections.forEach(({ line, start, end }) => {
-    const startPosition = nodes[start].mesh.position;
-    const endPosition = nodes[end].mesh.position;
+        const startPosition = nodes[start].mesh.position;
+        const endPosition = nodes[end].mesh.position;
 
-    line.geometry.setPositions([
-        startPosition.x,
-        startPosition.y,
-        startPosition.z - lineDepthOffset,
-        endPosition.x,
-        endPosition.y,
-        endPosition.z - lineDepthOffset,
-    ]);
-});
+        line.geometry.setPositions([
+            startPosition.x,
+            startPosition.y,
+            startPosition.z - lineDepthOffset,
+            endPosition.x,
+            endPosition.y,
+            endPosition.z - lineDepthOffset,
+        ]);
+    });
 
     renderer.render(scene, camera);
     requestAnimationFrame(animate);
