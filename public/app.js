@@ -138,6 +138,8 @@ const camera = new THREE.PerspectiveCamera(
 );
 camera.position.z = 9;
 camera.lookAt(cameraTarget);
+const cameraTargetGoal = cameraTarget.clone();
+const cameraPositionGoal = camera.position.clone();
 
 const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -305,6 +307,7 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const dragPlane = new THREE.Plane();
 const dragPoint = new THREE.Vector3();
+const dragTargetPosition = new THREE.Vector3();
 const panCameraStart = new THREE.Vector3();
 const panTargetStart = new THREE.Vector3();
 
@@ -383,6 +386,7 @@ renderer.domElement.addEventListener("pointerdown", (event) => {
 
     if (node) {
         draggedNode = node;
+        dragTargetPosition.copy(node.mesh.position);
 
         dragPlane.setFromNormalAndCoplanarPoint(
             new THREE.Vector3(0, 0, 1),
@@ -392,8 +396,8 @@ renderer.domElement.addEventListener("pointerdown", (event) => {
         node.velocity.set(0, 0, 0);
     } else {
         isPanning = true;
-        panCameraStart.copy(camera.position);
-        panTargetStart.copy(cameraTarget);
+        panCameraStart.copy(cameraPositionGoal);
+        panTargetStart.copy(cameraTargetGoal);
     }
 
     renderer.domElement.setPointerCapture(event.pointerId);
@@ -414,7 +418,7 @@ renderer.domElement.addEventListener("pointermove", (event) => {
                 pointerMoved = true;
             }
 
-            draggedNode.mesh.position.copy(dragPoint);
+            dragTargetPosition.copy(dragPoint);
             draggedNode.velocity.set(0, 0, 0);
         }
 
@@ -432,7 +436,7 @@ renderer.domElement.addEventListener("pointermove", (event) => {
         const viewHeight =
             2 *
             Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
-            camera.position.distanceTo(cameraTarget);
+            cameraPositionGoal.distanceTo(cameraTargetGoal);
         const unitsPerPixel = viewHeight / renderer.domElement.clientHeight;
 
         const panOffset = new THREE.Vector3(
@@ -441,9 +445,8 @@ renderer.domElement.addEventListener("pointermove", (event) => {
             0
         );
 
-        cameraTarget.copy(panTargetStart).add(panOffset);
-        camera.position.copy(panCameraStart).add(panOffset);
-        camera.lookAt(cameraTarget);
+        cameraTargetGoal.copy(panTargetStart).add(panOffset);
+        cameraPositionGoal.copy(panCameraStart).add(panOffset);
         return;
     }
 
@@ -455,6 +458,11 @@ function stopPointerAction(event) {
 
     if (pointerMoved) {
         suppressClickUntil = performance.now() + 250;
+    }
+
+    if (draggedNode) {
+        draggedNode.mesh.position.copy(dragTargetPosition);
+        draggedNode.velocity.set(0, 0, 0);
     }
 
     draggedNode = null;
@@ -483,7 +491,9 @@ renderer.domElement.addEventListener(
     (event) => {
         event.preventDefault();
 
-        const cameraOffset = camera.position.clone().sub(cameraTarget);
+        const cameraOffset = cameraPositionGoal
+            .clone()
+            .sub(cameraTargetGoal);
         const newDistance = THREE.MathUtils.clamp(
             cameraOffset.length() * Math.exp(event.deltaY * 0.001),
             4,
@@ -491,8 +501,7 @@ renderer.domElement.addEventListener(
         );
 
         cameraOffset.setLength(newDistance);
-        camera.position.copy(cameraTarget).add(cameraOffset);
-        camera.lookAt(cameraTarget);
+        cameraPositionGoal.copy(cameraTargetGoal).add(cameraOffset);
     },
     { passive: false }
 );
@@ -579,6 +588,12 @@ function animate(time) {
 
     previousFrameTime = time;
 
+    // Smooth camera panning and zooming toward their input targets.
+    const cameraEase = 1 - Math.exp(-deltaTime * 12);
+    camera.position.lerp(cameraPositionGoal, cameraEase);
+    cameraTarget.lerp(cameraTargetGoal, cameraEase);
+    camera.lookAt(cameraTarget);
+
     const forces = nodes.map(() => new THREE.Vector3());
     const gravityStrength =
         nodes.length > 1 ? 0.025 / (nodes.length - 1) : 0;
@@ -627,6 +642,8 @@ function animate(time) {
 
     nodes.forEach((node, index) => {
         if (node === draggedNode) {
+            const dragEase = 1 - Math.exp(-deltaTime * 22);
+            node.mesh.position.lerp(dragTargetPosition, dragEase);
             node.velocity.set(0, 0, 0);
             return;
         }
