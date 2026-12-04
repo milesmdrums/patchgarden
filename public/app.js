@@ -487,7 +487,7 @@ renderer.domElement.addEventListener(
         const newDistance = THREE.MathUtils.clamp(
             cameraOffset.length() * Math.exp(event.deltaY * 0.001),
             4,
-            30
+            60
         );
 
         cameraOffset.setLength(newDistance);

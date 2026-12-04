@@ -358,3 +358,68 @@ main {
         max-height: 55dvh;
     }
 }
+
+.submission {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 3;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100dvh - 32px);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    pointer-events: auto;
+}
+
+.submission[open] {
+    width: min(420px, calc(100vw - 32px));
+}
+
+.submission > summary {
+    padding: 14px 18px;
+    color: #f2f0e8;
+    font-weight: bold;
+    cursor: pointer;
+    list-style: none;
+}
+
+.submission > summary::-webkit-details-marker {
+    display: none;
+}
+
+.submission > summary::after {
+    content: "+";
+    margin-left: 24px;
+    color: #a9cd8f;
+}
+
+.submission[open] > summary::after {
+    content: "−";
+}
+
+.submission-content {
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
+    padding: 0 24px 24px;
+}
+
+.submission-content > p {
+    color: #c3c9bd;
+}
+
+.submission-content h2 {
+    margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+    .submission {
+        right: 16px;
+        bottom: 16px;
+    }
+
+    .submission[open] {
+        width: calc(100vw - 32px);
+    }
+}

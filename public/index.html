@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -30,7 +31,7 @@
         </section> -->
 
         <section id="garden" aria-label="Connected project graph"></section>
-        <p class="hint">Each thumbnail is a project node. Lines connect related projects.</p>
+        <p class="hint">Each node represents a project. Lines connect related projects.</p>
 
         <aside id="project-details" class="details-panel" hidden aria-live="polite">
             <div class="details-heading">
@@ -49,71 +50,61 @@
             <p id="link-placeholder" class="link-placeholder">Project link will appear here.</p>
         </aside>
 
-        <section class="submission">
-            <h2>Plant a project</h2>
-            <p>Add a title, image link, and a link to view or download your project.</p>
+        <details class="submission">
+            <summary>Add a project</summary>
+            <div class="submission-content">
+                <h2>Plant a project</h2>
+                <p>Add a title, image link, and a link to view or download your project.</p>
 
-            <form id="project-form">
-                <div class="form-grid">
-                    <label>
-                        Project title
-                        <input name="title" required maxlength="100" />
-                    </label>
+                <form id="project-form">
+                    <div class="form-grid">
+                        <label>
+                            Project title
+                            <input name="title" required maxlength="100" />
+                        </label>
 
-                    <label>
-                        Your name
-                        <input name="author" required maxlength="80" />
-                    </label>
-                </div>
-
-                <label>
-                    Description
-                    <textarea name="description" required maxlength="500" rows="3"></textarea>
-                </label>
-
-                <label for="parent-project-search">
-                    Search projects to connect (optional)
-                    <div class="project-autocomplete" id="project-autocomplete">
-                        <input
-                            type="search"
-                            id="parent-project-search"
-                            placeholder="Search by title or author"
-                            autocomplete="off"
-                            role="combobox"
-                            aria-autocomplete="list"
-                            aria-controls="parent-project-suggestions"
-                            aria-expanded="false"
-                        />
-
-                        <input
-                            type="hidden"
-                            name="parent_project_id"
-                            id="parent-project-id"
-                        />
-
-                        <div
-                            id="parent-project-suggestions"
-                            class="project-suggestions"
-                            role="listbox"
-                            hidden
-                        ></div>
+                        <label>
+                            Your name
+                            <input name="author" required maxlength="80" />
+                        </label>
                     </div>
-                </label>
 
-                <label>
-                    Thumbnail image URL
-                    <input name="thumbnail_url" type="url" placeholder="https://..." />
-                </label>
+                    <label>
+                        Description
+                        <textarea name="description" required maxlength="500" rows="3"></textarea>
+                    </label>
 
-                <label>
-                    Project access or download URL
-                    <input name="url" type="url" placeholder="https://..." />
-                </label>
+                    <label for="parent-project-search">
+                        Search projects to connect (optional)
+                        <div class="project-autocomplete" id="project-autocomplete">
+                            <input type="search" id="parent-project-search" placeholder="Search by title or author"
+                                autocomplete="off" role="combobox" aria-autocomplete="list"
+                                aria-controls="parent-project-suggestions" aria-expanded="false" />
 
-                <button type="submit">Add to garden</button>
-                <p id="form-message" role="status"></p>
-            </form>
+                            <input type="hidden" name="parent_project_id" id="parent-project-id" />
+
+                            <div id="parent-project-suggestions" class="project-suggestions" role="listbox" hidden>
+                            </div>
+                        </div>
+                    </label>
+
+                    <label>
+                        Thumbnail image URL
+                        <input name="thumbnail_url" type="url" placeholder="https://..." />
+                    </label>
+
+                    <label>
+                        Project access or download URL
+                        <input name="url" type="url" placeholder="https://..." />
+                    </label>
+
+                    <button type="submit">Add to garden</button>
+                    <p id="form-message" role="status"></p>
+                </form>
+            </div>
+        </details>
         </section>
     </main>
 </body>
+
 </html>
