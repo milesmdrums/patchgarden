@@ -64,6 +64,7 @@ viewStyles.textContent = `
     .project-list-count { color:#aaa; }
     .project-list-items { display:grid; gap:12px; }
     .project-list-card { display:grid; grid-template-columns:160px minmax(0, 1fr); gap:16px; align-items:center; padding:12px; border:1px solid #333; border-radius:8px; background:#080808; color:#fff; cursor:pointer; }
+    .project-list-card-no-image { grid-template-columns:minmax(0, 1fr); }
     .project-list-card:hover, .project-list-card:focus-visible { border-color:#aaa; }
     .project-list-card img { display:block; width:160px; height:100px; object-fit:contain; background:#000; }
     .project-list-card h2 { margin:0 0 4px; font-size:1.15rem; }
@@ -197,8 +198,13 @@ function renderProjectList() {
             image.src = project.thumbnail_url;
             image.alt = "";
             image.loading = "lazy";
-            image.addEventListener("error", () => image.remove(), { once: true });
+            image.addEventListener("error", () => {
+                image.remove();
+                card.classList.add("project-list-card-no-image");
+            }, { once: true });
             card.append(image);
+        } else {
+            card.classList.add("project-list-card-no-image");
         }
 
         const info = document.createElement("div");
