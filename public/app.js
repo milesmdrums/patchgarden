@@ -59,8 +59,9 @@ viewStyles.textContent = `
     .project-list-filters label { display:grid; gap:7px; }
     .project-list-filters input { width:100%; padding:11px; border:1px solid #555; border-radius:6px; background:#111; color:#fff; font:inherit; }
     .project-tag-filters { display:flex; flex-wrap:wrap; gap:8px; }
-    .project-tag-filter { display:inline-flex; align-items:center; gap:5px; padding:4px 8px; border:1px solid #555; border-radius:999px; background:#111; color:#eee; font-size:.75rem; line-height:1.2; cursor:pointer; }
-    .project-tag-filter input { width:12px; height:12px; margin:0; padding:0; border:0; background:transparent; }
+    .project-tag-filter { appearance:none; display:inline-flex; align-items:center; padding:6px 11px; border:1px solid #555; border-radius:999px; background:#111; color:#ddd; font:inherit; font-size:.78rem; line-height:1.2; cursor:pointer; transition:background-color .15s ease, color .15s ease, border-color .15s ease; }
+    .project-tag-filter:hover { border-color:#a9cd8f; }
+    .project-tag-filter[aria-pressed="true"] { border-color:#a9cd8f; background:#a9cd8f; color:#101915; }
     .project-list-count { color:#aaa; }
     .project-list-items { display:grid; gap:12px; }
     .project-list-card { display:grid; grid-template-columns:160px minmax(0, 1fr); gap:16px; align-items:center; padding:12px; border:1px solid #333; border-radius:8px; background:#080808; color:#fff; cursor:pointer; }
@@ -144,14 +145,18 @@ function renderTagFilters() {
 
     tagFilters.replaceChildren();
     names.forEach((tag) => {
-        const label = document.createElement("label");
-        label.className = "project-tag-filter";
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.value = tag;
-        checkbox.addEventListener("change", renderProjectList);
-        label.append(checkbox, document.createTextNode(tag));
-        tagFilters.append(label);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "project-tag-filter";
+        button.dataset.tag = tag;
+        button.textContent = tag;
+        button.setAttribute("aria-pressed", "false");
+        button.addEventListener("click", () => {
+            const isSelected = button.getAttribute("aria-pressed") === "true";
+            button.setAttribute("aria-pressed", String(!isSelected));
+            renderProjectList();
+        });
+        tagFilters.append(button);
     });
 
     if (!names.length) {
@@ -164,8 +169,8 @@ function renderTagFilters() {
 
 function renderProjectList() {
     const query = listSearch.value.trim().toLocaleLowerCase();
-    const selected = [...tagFilters.querySelectorAll("input:checked")]
-        .map((input) => input.value.toLocaleLowerCase());
+    const selected = [...tagFilters.querySelectorAll('.project-tag-filter[aria-pressed="true"]')]
+        .map((button) => button.dataset.tag.toLocaleLowerCase());
 
     const matches = projects.filter((project) => {
         const textMatches = `${project.title} ${project.author}`
