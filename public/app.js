@@ -15,6 +15,7 @@ const formMessage = document.querySelector("#form-message");
 const detailParent = document.querySelector("#detail-parent");
 
 let projects = [];
+let availableTags = [];
 
 try {
     const response = await fetch("/api/projects");
@@ -27,6 +28,19 @@ try {
 } catch (error) {
     garden.textContent = "Could not load projects. Please refresh the page.";
     console.error(error);
+}
+
+try {
+    const response = await fetch("/api/tags");
+
+    if (!response.ok) {
+        throw new Error("The server could not load the tags.");
+    }
+
+    const result = await response.json();
+    availableTags = Array.isArray(result) ? result : [];
+} catch (error) {
+    console.error("Could not load tags:", error);
 }
 
 // Assign each project a position and a placeholder color.
@@ -784,18 +798,6 @@ projectForm.addEventListener("submit", async (event) => {
         formMessage.textContent = error.message;
         isSubmitting = false;
         submitButton.disabled = false;
-    }
-    let availableTags = [];
-
-    try {
-        const response = await fetch("/api/tags");
-
-        if (response.ok) {
-            const result = await response.json();
-            availableTags = Array.isArray(result) ? result : [];
-        }
-    } catch (error) {
-        console.error("Could not load tags:", error);
     }
 });
 
