@@ -43,6 +43,211 @@ try {
     console.error("Could not load tags:", error);
 }
 
+// Add the view switcher and list interface from JavaScript so it can be added
+// without changing the existing page markup or Three.js scene.
+const viewStyles = document.createElement("style");
+viewStyles.textContent = `
+    .garden-view-controls { display:flex; align-items:center; gap:8px; margin:0 0 22px; }
+    .garden-view-button { padding:9px 14px; border:1px solid #555; border-radius:6px; background:#111; color:#eee; font:inherit; cursor:pointer; }
+    .garden-view-button[aria-pressed="true"] { background:#eee; color:#111; }
+    #garden[hidden] { display:none !important; }
+    #project-list-view { display:none; }
+    #project-list-view.is-visible { display:block; }
+    .project-list-filters { display:grid; grid-template-columns:minmax(220px, 1fr) minmax(220px, 1fr); gap:16px; margin:0 0 20px; }
+    .project-list-filters label { display:grid; gap:7px; }
+    .project-list-filters input { width:100%; padding:11px; border:1px solid #555; border-radius:6px; background:#111; color:#fff; font:inherit; }
+    .project-tag-filters { display:flex; flex-wrap:wrap; gap:8px; }
+    .project-tag-filter { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid #555; border-radius:999px; background:#111; color:#eee; cursor:pointer; }
+    .project-list-count { color:#aaa; }
+    .project-list-items { display:grid; gap:12px; }
+    .project-list-card { display:grid; grid-template-columns:160px minmax(0, 1fr); gap:16px; align-items:center; padding:12px; border:1px solid #333; border-radius:8px; background:#080808; color:#fff; cursor:pointer; }
+    .project-list-card:hover, .project-list-card:focus-visible { border-color:#aaa; }
+    .project-list-card img { display:block; width:160px; height:100px; object-fit:contain; background:#000; }
+    .project-list-card h2 { margin:0 0 4px; font-size:1.15rem; }
+    .project-list-author, .project-list-description { margin:4px 0; color:#bbb; }
+    .project-list-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .project-list-tag { padding:3px 8px; border-radius:999px; background:#202020; color:#ddd; font-size:.85rem; }
+    .project-list-empty { padding:20px 0; color:#aaa; }
+    @media (max-width:600px) {
+        .project-list-filters { grid-template-columns:1fr; }
+        .project-list-card { grid-template-columns:100px minmax(0,1fr); gap:10px; }
+        .project-list-card img { width:100px; height:76px; }
+    }
+`;
+document.head.append(viewStyles);
+
+const viewControls = document.createElement("nav");
+viewControls.className = "garden-view-controls";
+viewControls.setAttribute("aria-label", "Project view");
+viewControls.innerHTML = `
+    <button class="garden-view-button" type="button" data-view="nodes" aria-pressed="true">Node view</button>
+    <button class="garden-view-button" type="button" data-view="list" aria-pressed="false">List view</button>
+`;
+
+const listView = document.createElement("section");
+listView.id = "project-list-view";
+listView.setAttribute("aria-label", "Project list");
+listView.innerHTML = `
+    <div class="project-list-filters">
+        <label>Search by title or author
+            <input id="project-list-search" type="search" placeholder="Search projects" autocomplete="off">
+        </label>
+        <fieldset style="margin:0;padding:0;border:0">
+            <legend style="margin-bottom:7px">Filter by tags</legend>
+            <div id="project-list-tag-filters" class="project-tag-filters"></div>
+        </fieldset>
+    </div>
+    <p id="project-list-count" class="project-list-count" aria-live="polite"></p>
+    <div id="project-list-items" class="project-list-items"></div>
+`;
+
+garden.parentElement.insertBefore(viewControls, garden.parentElement.firstChild);
+garden.parentElement.insertBefore(listView, garden.nextSibling);
+
+const listSearch = listView.querySelector("#project-list-search");
+const tagFilters = listView.querySelector("#project-list-tag-filters");
+const listItems = listView.querySelector("#project-list-items");
+const listCount = listView.querySelector("#project-list-count");
+
+function getProjectTags(project) {
+    const tags = Array.isArray(project.tags)
+        ? project.tags
+        : Array.isArray(project.tag_names)
+            ? project.tag_names
+            : [];
+
+    return tags.map((tag) =>
+        typeof tag === "string" ? tag : tag?.name
+    ).filter(Boolean);
+}
+
+function renderTagFilters() {
+    const projectTags = projects.flatMap(getProjectTags);
+    const names = [...new Set([...availableTags, ...projectTags])]
+        .map((tag) => typeof tag === "string" ? tag : tag?.name)
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b));
+
+    tagFilters.replaceChildren();
+    names.forEach((tag) => {
+        const label = document.createElement("label");
+        label.className = "project-tag-filter";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = tag;
+        checkbox.addEventListener("change", renderProjectList);
+        label.append(checkbox, document.createTextNode(tag));
+        tagFilters.append(label);
+    });
+
+    if (!names.length) {
+        const note = document.createElement("span");
+        note.className = "project-list-empty";
+        note.textContent = "No tags yet";
+        tagFilters.append(note);
+    }
+}
+
+function renderProjectList() {
+    const query = listSearch.value.trim().toLocaleLowerCase();
+    const selected = [...tagFilters.querySelectorAll("input:checked")]
+        .map((input) => input.value.toLocaleLowerCase());
+
+    const matches = projects.filter((project) => {
+        const textMatches = `${project.title} ${project.author}`
+            .toLocaleLowerCase().includes(query);
+        const tags = getProjectTags(project).map((tag) => tag.toLocaleLowerCase());
+        const tagsMatch = selected.every((tag) => tags.includes(tag));
+        return textMatches && tagsMatch;
+    });
+
+    listItems.replaceChildren();
+    listCount.textContent = `${matches.length} ${matches.length === 1 ? "project" : "projects"}`;
+
+    if (!matches.length) {
+        const empty = document.createElement("p");
+        empty.className = "project-list-empty";
+        empty.textContent = "No projects match those search and tag filters.";
+        listItems.append(empty);
+        return;
+    }
+
+    matches.forEach((project) => {
+        const card = document.createElement("article");
+        card.className = "project-list-card";
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-label", `View ${project.title} by ${project.author}`);
+
+        if (project.thumbnail_url) {
+            const image = document.createElement("img");
+            image.src = project.thumbnail_url;
+            image.alt = "";
+            image.loading = "lazy";
+            image.addEventListener("error", () => image.remove(), { once: true });
+            card.append(image);
+        }
+
+        const info = document.createElement("div");
+        const title = document.createElement("h2");
+        title.textContent = project.title;
+        const author = document.createElement("p");
+        author.className = "project-list-author";
+        author.textContent = `by ${project.author}`;
+        info.append(title, author);
+
+        if (project.description) {
+            const description = document.createElement("p");
+            description.className = "project-list-description";
+            description.textContent = project.description;
+            info.append(description);
+        }
+
+        const tags = getProjectTags(project);
+        if (tags.length) {
+            const tagRow = document.createElement("div");
+            tagRow.className = "project-list-tags";
+            tags.forEach((tag) => {
+                const tagElement = document.createElement("span");
+                tagElement.className = "project-list-tag";
+                tagElement.textContent = tag;
+                tagRow.append(tagElement);
+            });
+            info.append(tagRow);
+        }
+
+        card.append(info);
+        const openDetails = () => showProject(project);
+        card.addEventListener("click", openDetails);
+        card.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                openDetails();
+            }
+        });
+        listItems.append(card);
+    });
+}
+
+renderTagFilters();
+renderProjectList();
+listSearch.addEventListener("input", renderProjectList);
+
+viewControls.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-view]");
+    if (!button) return;
+
+    const showList = button.dataset.view === "list";
+    viewControls.querySelectorAll("button[data-view]").forEach((toggle) => {
+        toggle.setAttribute("aria-pressed", String(toggle === button));
+    });
+    garden.hidden = showList;
+    listView.classList.toggle("is-visible", showList);
+    const hint = document.querySelector(".hint");
+    if (hint) hint.hidden = showList;
+    if (showList) renderProjectList();
+});
+
 // Assign each project a position and a placeholder color.
 const colors = ["#8d527e", "#47745c", "#3e7180", "#a66c48"];
 
