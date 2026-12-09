@@ -52,7 +52,9 @@ viewStyles.textContent = `
     .garden-view-button[aria-pressed="true"] { background:#eee; color:#111; }
     #garden[hidden] { display:none !important; }
     #project-list-view { display:none; }
-    #project-list-view.is-visible { position:fixed; inset:var(--list-view-top, 160px) 0 0; z-index:2147483646; display:block; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; pointer-events:auto; isolation:isolate; padding:16px max(16px, 2vw) 32px; background:#000; }
+    #project-list-view.is-visible { position:fixed; top:var(--list-view-top, 160px); right:auto; bottom:0; left:0; width:50vw; z-index:2147483646; display:block; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; pointer-events:auto; isolation:isolate; padding:16px max(16px, 2vw) 32px; border-right:1px solid #333; background:#000; }
+    body.patchgarden-list-open #garden { position:fixed !important; top:0 !important; right:0 !important; bottom:0 !important; left:50vw !important; width:50vw !important; height:100vh !important; min-height:0 !important; margin:0 !important; border:0 !important; border-radius:0 !important; display:block !important; z-index:1 !important; }
+    body.patchgarden-list-open #garden canvas { width:100% !important; height:100% !important; }
     .project-list-filters { display:grid; grid-template-columns:minmax(220px, 1fr) minmax(220px, 1fr); gap:16px; margin:0 0 20px; }
     .project-list-filters label { display:grid; gap:7px; }
     .project-list-filters input { width:100%; padding:11px; border:1px solid #555; border-radius:6px; background:#111; color:#fff; font:inherit; }
@@ -81,8 +83,7 @@ const viewControls = document.createElement("nav");
 viewControls.className = "garden-view-controls";
 viewControls.setAttribute("aria-label", "Project view");
 viewControls.innerHTML = `
-    <button class="garden-view-button" type="button" data-view="nodes" aria-pressed="true">Node view</button>
-    <button class="garden-view-button" type="button" data-view="list" aria-pressed="false">List view</button>
+    <button class="garden-view-button" type="button" data-action="toggle-list" aria-expanded="false">Open list</button>
 `;
 
 const listView = document.createElement("section");
@@ -246,18 +247,18 @@ renderProjectList();
 listSearch.addEventListener("input", renderProjectList);
 
 viewControls.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-view]");
+    const button = event.target.closest("button[data-action='toggle-list']");
     if (!button) return;
 
-    const showList = button.dataset.view === "list";
-    viewControls.querySelectorAll("button[data-view]").forEach((toggle) => {
-        toggle.setAttribute("aria-pressed", String(toggle === button));
-    });
-    garden.hidden = showList;
+    const showList = !document.body.classList.contains("patchgarden-list-open");
+    document.body.classList.toggle("patchgarden-list-open", showList);
     listView.classList.toggle("is-visible", showList);
+    button.setAttribute("aria-expanded", String(showList));
+    button.textContent = showList ? "Close list" : "Open list";
     const hint = document.querySelector(".hint");
     if (hint) hint.hidden = showList;
     if (showList) renderProjectList();
+    requestAnimationFrame(resizeGarden);
 });
 
 // Assign each project a position and a placeholder color.
@@ -1117,11 +1118,16 @@ function animate(time) {
     requestAnimationFrame(animate);
 }
 
-window.addEventListener("resize", () => {
-    camera.aspect = garden.clientWidth / garden.clientHeight;
+function resizeGarden() {
+    const width = Math.max(1, garden.clientWidth);
+    const height = Math.max(1, garden.clientHeight);
+    camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setSize(garden.clientWidth, garden.clientHeight);
-});
+    renderer.setSize(width, height);
+    connections.forEach(({ line }) => line.material.resolution.set(width, height));
+}
+
+window.addEventListener("resize", resizeGarden);
 
 // This call starts the animation loop.
 requestAnimationFrame(animate);
