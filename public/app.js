@@ -52,7 +52,7 @@ viewStyles.textContent = `
     .garden-view-button[aria-pressed="true"] { background:#eee; color:#111; }
     #garden[hidden] { display:none !important; }
     #project-list-view { display:none; }
-    #project-list-view.is-visible { position:fixed; inset:var(--list-view-top, 160px) 0 0; z-index:9000; display:block; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; padding:16px max(16px, 2vw) 32px; background:#000; }
+    #project-list-view.is-visible { position:fixed; inset:var(--list-view-top, 160px) 0 0; z-index:2147483646; display:block; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; pointer-events:auto; isolation:isolate; padding:16px max(16px, 2vw) 32px; background:#000; }
     .project-list-filters { display:grid; grid-template-columns:minmax(220px, 1fr) minmax(220px, 1fr); gap:16px; margin:0 0 20px; }
     .project-list-filters label { display:grid; gap:7px; }
     .project-list-filters input { width:100%; padding:11px; border:1px solid #555; border-radius:6px; background:#111; color:#fff; font:inherit; }
@@ -114,7 +114,7 @@ function positionViewControls() {
 }
 positionViewControls();
 window.addEventListener("resize", positionViewControls);
-garden.parentElement.insertBefore(listView, garden.nextSibling);
+document.body.append(listView);
 
 const listSearch = listView.querySelector("#project-list-search");
 const tagFilters = listView.querySelector("#project-list-tag-filters");
