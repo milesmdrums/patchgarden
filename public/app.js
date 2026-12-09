@@ -238,7 +238,24 @@ const nodes = projects.map((project, index) => {
                 const ctx = canvas.getContext("2d");
 
                 // Draw the image above the caption area.
-                ctx.drawImage(imageTexture.image, 0, 0, 512, 230);
+                const image = imageTexture.image;
+                const imageWidth = image.naturalWidth || image.width;
+                const imageHeight = image.naturalHeight || image.height;
+
+                const boxWidth = 512;
+                const boxHeight = 230;
+                const scale = Math.min(boxWidth / imageWidth, boxHeight / imageHeight);
+
+                const drawWidth = imageWidth * scale;
+                const drawHeight = imageHeight * scale;
+                const drawX = (boxWidth - drawWidth) / 2;
+                const drawY = (boxHeight - drawHeight) / 2;
+
+                // Black fills any space around the image.
+                ctx.fillStyle = "#000000";
+                ctx.fillRect(0, 0, boxWidth, boxHeight);
+
+                ctx.drawImage(image, drawX, drawY, drawWidth, drawHeight);
 
                 // Add a dark strip behind the title and author.
                 ctx.fillStyle = "rgba(10, 20, 16, 0.78)";
@@ -373,7 +390,7 @@ function showProject(project) {
 
     if (parentProject) {
         detailParent.textContent =
-            `Inspired by "${parentProject.title}" by ${parentProject.author}`;
+            `Connected to "${parentProject.title}" by ${parentProject.author}`;
         detailParent.hidden = false;
     } else {
         detailParent.hidden = true;
