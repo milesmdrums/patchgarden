@@ -619,8 +619,14 @@ projectForm.addEventListener("submit", async (event) => {
         }
 
         formMessage.textContent = "Project saved. Refreshing the garden...";
+        projectForm.reset();
+        parentProjectIdInput.value = "";
+        parentSuggestions.replaceChildren();
+        parentSuggestions.hidden = true;
+        parentSearch.setAttribute("aria-expanded", "false");
         window.location.reload();
-    } catch (error) {
+    }
+    catch (error) {
         formMessage.textContent = error.message;
         isSubmitting = false;
         submitButton.disabled = false;

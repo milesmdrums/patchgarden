@@ -119,10 +119,12 @@ app.post("/api/projects", async (req, res) => {
         typeof author !== "string" ||
         !author.trim() ||
         typeof description !== "string" ||
-        !description.trim()
+        !description.trim() ||
+        typeof url !== "string" ||
+        !url.trim()
     ) {
         return res.status(400).json({
-            error: "Title, author, and description are required.",
+            error: "Title, author, description, and project access or download URL are required.",
         });
     }
 
