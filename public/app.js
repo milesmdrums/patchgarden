@@ -236,7 +236,10 @@ function renderProjectList() {
         }
 
         card.append(info);
-        const openDetails = () => showProject(project);
+        const openDetails = () => {
+            showProject(project);
+            focusProjectNode(project);
+        };
         card.addEventListener("click", openDetails);
         card.addEventListener("keydown", (event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -791,6 +794,24 @@ function showProject(project) {
     detailsPanel.hidden = false;
 }
 
+function focusProjectNode(project) {
+    const node = nodes.find(
+        (candidate) =>
+            String(candidate.mesh.userData.project.id) === String(project.id)
+    );
+    if (!node) return;
+
+    // Use the same eased camera framing as a click on a node.
+    const cameraOffset = cameraPositionGoal.clone().sub(cameraTargetGoal);
+    if (cameraOffset.lengthSq() < 0.0001) {
+        cameraOffset.set(0, 0, 1);
+    }
+
+    cameraOffset.setLength(6.5);
+    cameraTargetGoal.copy(node.mesh.position);
+    cameraPositionGoal.copy(cameraTargetGoal).add(cameraOffset);
+}
+
 renderer.domElement.style.touchAction = "none";
 renderer.domElement.style.cursor = "grab";
 
@@ -906,16 +927,7 @@ renderer.domElement.addEventListener("click", (event) => {
 
     const project = node.mesh.userData.project;
     showProject(project);
-
-    // Focus the clicked node and ease the camera toward a closer view.
-    const cameraOffset = cameraPositionGoal.clone().sub(cameraTargetGoal);
-    if (cameraOffset.lengthSq() < 0.0001) {
-        cameraOffset.set(0, 0, 1);
-    }
-
-    cameraOffset.setLength(6.5);
-    cameraTargetGoal.copy(node.mesh.position);
-    cameraPositionGoal.copy(cameraTargetGoal).add(cameraOffset);
+    focusProjectNode(project);
 });
 
 renderer.domElement.addEventListener(
