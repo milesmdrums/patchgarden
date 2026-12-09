@@ -71,7 +71,8 @@
 
                     <label>
                         Description
-                        <textarea name="description" required placeholder="Tell us about the project..." maxlength="500" rows="3"></textarea>
+                        <textarea name="description" required placeholder="Tell us about the project..." maxlength="500"
+                            rows="3"></textarea>
                     </label>
 
                     <label for="parent-project-search">
@@ -88,6 +89,18 @@
                         </div>
                     </label>
 
+                    <label for="tag-search">Tags (optional)</label>
+
+                    <div class="project-autocomplete" id="tag-autocomplete">
+                        <input type="search" id="tag-search" placeholder="Search or create a tag" autocomplete="off"
+                            role="combobox" aria-autocomplete="list" aria-controls="tag-suggestions"
+                            aria-expanded="false" />
+
+                        <div id="tag-suggestions" class="project-suggestions" role="listbox" hidden></div>
+                    </div>
+
+                    <div id="selected-tags" class="selected-tags" aria-label="Selected tags"></div>
+
                     <label>
                         Thumbnail image URL
                         <input name="thumbnail_url" type="url" placeholder="https://..." />
@@ -95,7 +108,7 @@
 
                     <label>
                         Project access or download URL
-                        <input name="url" type="url" placeholder="https://..." required/>
+                        <input name="url" type="url" placeholder="https://..." required />
                     </label>
 
                     <button type="submit">Add to garden</button>

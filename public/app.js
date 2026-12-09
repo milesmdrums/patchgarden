@@ -50,6 +50,12 @@ const parentSearch = document.querySelector("#parent-project-search");
 const parentProjectIdInput = document.querySelector("#parent-project-id");
 const parentAutocomplete = document.querySelector("#project-autocomplete");
 const parentSuggestions = document.querySelector("#parent-project-suggestions");
+const tagSearch = document.querySelector("#tag-search");
+const tagAutocomplete = document.querySelector("#tag-autocomplete");
+const tagSuggestions = document.querySelector("#tag-suggestions");
+const selectedTagsContainer = document.querySelector("#selected-tags");
+
+const selectedTags = [];
 
 function getProjectMatchScore(project, searchText) {
     if (!searchText) return 0;
@@ -123,10 +129,149 @@ parentSearch.addEventListener("keydown", (event) => {
     }
 });
 
+function renderSelectedTags() {
+    selectedTagsContainer.replaceChildren();
+
+    selectedTags.forEach((tag) => {
+        const chip = document.createElement("span");
+        chip.className = "selected-tag";
+
+        const name = document.createElement("span");
+        name.textContent = tag;
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "remove-tag";
+        removeButton.textContent = "×";
+        removeButton.setAttribute("aria-label", `Remove ${tag}`);
+
+        removeButton.addEventListener("click", () => {
+            const index = selectedTags.indexOf(tag);
+            if (index !== -1) selectedTags.splice(index, 1);
+            renderSelectedTags();
+        });
+
+        chip.append(name, removeButton);
+        selectedTagsContainer.append(chip);
+    });
+}
+
+function addTag(value) {
+    const tag = value.trim().toLowerCase();
+
+    if (!tag) return;
+
+    if (tag.length > 30) {
+        formMessage.textContent = "Tags must be 30 characters or fewer.";
+        return;
+    }
+
+    if (selectedTags.includes(tag)) {
+        tagSearch.value = "";
+        showTagSuggestions();
+        return;
+    }
+
+    if (selectedTags.length >= 10) {
+        formMessage.textContent = "You can add up to 10 tags.";
+        return;
+    }
+
+    selectedTags.push(tag);
+    renderSelectedTags();
+
+    tagSearch.value = "";
+    tagSuggestions.hidden = true;
+    tagSearch.setAttribute("aria-expanded", "false");
+    formMessage.textContent = "";
+}
+
+function showTagSuggestions() {
+    const query = tagSearch.value.trim().toLowerCase();
+
+    const matches = availableTags
+        .filter(
+            (tag) =>
+                tag.toLowerCase().includes(query) &&
+                !selectedTags.includes(tag.toLowerCase())
+        )
+        .sort((a, b) => {
+            const aStartsWithQuery = a.toLowerCase().startsWith(query);
+            const bStartsWithQuery = b.toLowerCase().startsWith(query);
+            return Number(bStartsWithQuery) - Number(aStartsWithQuery);
+        })
+        .slice(0, 8);
+
+    tagSuggestions.replaceChildren();
+
+    matches.forEach((tag) => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "project-suggestion";
+        option.setAttribute("role", "option");
+        option.textContent = tag;
+        option.addEventListener("click", () => addTag(tag));
+        tagSuggestions.append(option);
+    });
+
+    const exactMatch = availableTags.some(
+        (tag) => tag.toLowerCase() === query
+    );
+    const alreadySelected = selectedTags.includes(query);
+
+    if (query && !exactMatch && !alreadySelected) {
+        const createOption = document.createElement("button");
+        createOption.type = "button";
+        createOption.className = "project-suggestion";
+        createOption.setAttribute("role", "option");
+        createOption.textContent = `Create "${query}"`;
+        createOption.addEventListener("click", () => addTag(query));
+        tagSuggestions.append(createOption);
+    }
+
+    if (tagSuggestions.childElementCount === 0) {
+        const message = document.createElement("div");
+        message.className = "project-suggestions-empty";
+        message.textContent = "No matching tags";
+        tagSuggestions.append(message);
+    }
+
+    tagSuggestions.hidden = false;
+    tagSearch.setAttribute("aria-expanded", "true");
+}
+
+tagSearch.addEventListener("focus", showTagSuggestions);
+tagSearch.addEventListener("input", showTagSuggestions);
+
+tagSearch.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+        tagSuggestions.hidden = true;
+        tagSearch.setAttribute("aria-expanded", "false");
+    }
+
+    if (event.key === "Enter") {
+        event.preventDefault();
+
+        const value = tagSearch.value.trim();
+        if (!value) return;
+
+        const existingTag = availableTags.find(
+            (tag) => tag.toLowerCase() === value.toLowerCase()
+        );
+
+        addTag(existingTag || value);
+    }
+});
+
 document.addEventListener("click", (event) => {
     if (!parentAutocomplete.contains(event.target)) {
         parentSuggestions.hidden = true;
         parentSearch.setAttribute("aria-expanded", "false");
+    }
+
+    if (!tagAutocomplete.contains(event.target)) {
+        tagSuggestions.hidden = true;
+        tagSearch.setAttribute("aria-expanded", "false");
     }
 });
 
@@ -584,6 +729,7 @@ projectForm.addEventListener("submit", async (event) => {
 
     const submitButton = projectForm.querySelector('button[type="submit"]');
     const project = Object.fromEntries(new FormData(projectForm).entries());
+    project.tags = [...selectedTags];
 
     if (parentSearch.value.trim() && !parentProjectIdInput.value) {
         formMessage.textContent =
@@ -624,12 +770,32 @@ projectForm.addEventListener("submit", async (event) => {
         parentSuggestions.replaceChildren();
         parentSuggestions.hidden = true;
         parentSearch.setAttribute("aria-expanded", "false");
+
+        selectedTags.splice(0);
+        renderSelectedTags();
+        tagSearch.value = "";
+        tagSuggestions.replaceChildren();
+        tagSuggestions.hidden = true;
+        tagSearch.setAttribute("aria-expanded", "false");
+
         window.location.reload();
     }
     catch (error) {
         formMessage.textContent = error.message;
         isSubmitting = false;
         submitButton.disabled = false;
+    }
+    let availableTags = [];
+
+    try {
+        const response = await fetch("/api/tags");
+
+        if (response.ok) {
+            const result = await response.json();
+            availableTags = Array.isArray(result) ? result : [];
+        }
+    } catch (error) {
+        console.error("Could not load tags:", error);
     }
 });
 

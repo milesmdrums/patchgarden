@@ -377,7 +377,7 @@ main {
     width: min(420px, calc(100vw - 32px));
 }
 
-.submission > summary {
+.submission>summary {
     padding: 14px 18px;
     color: #f2f0e8;
     font-weight: bold;
@@ -385,17 +385,17 @@ main {
     list-style: none;
 }
 
-.submission > summary::-webkit-details-marker {
+.submission>summary::-webkit-details-marker {
     display: none;
 }
 
-.submission > summary::after {
+.submission>summary::after {
     content: "+";
     margin-left: 24px;
     color: #a9cd8f;
 }
 
-.submission[open] > summary::after {
+.submission[open]>summary::after {
     content: "−";
 }
 
@@ -405,7 +405,7 @@ main {
     padding: 0 24px 24px;
 }
 
-.submission-content > p {
+.submission-content>p {
     color: #c3c9bd;
 }
 
@@ -422,4 +422,40 @@ main {
     .submission[open] {
         width: calc(100vw - 32px);
     }
+}
+
+.selected-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.selected-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px 5px 12px;
+    border: 1px solid #536452;
+    border-radius: 999px;
+    background: #19231d;
+    color: #f2f0e8;
+    font-size: 0.9rem;
+}
+
+#project-form button.remove-tag {
+    padding: 0;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #c3c9bd;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+#project-form button.remove-tag:hover {
+    background: #29392f;
+    color: #ffffff;
 }
