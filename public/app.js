@@ -47,7 +47,7 @@ try {
 // without changing the existing page markup or Three.js scene.
 const viewStyles = document.createElement("style");
 viewStyles.textContent = `
-    .garden-view-controls { display:flex; align-items:center; gap:8px; margin:0 0 22px; }
+    .garden-view-controls { position:fixed; left:max(16px, 7vw); z-index:10000; display:flex; align-items:center; gap:8px; margin:0; padding:7px; border:1px solid #333; border-radius:8px; background:#000; box-shadow:0 4px 18px rgba(0,0,0,.6); }
     .garden-view-button { padding:9px 14px; border:1px solid #555; border-radius:6px; background:#111; color:#eee; font:inherit; cursor:pointer; }
     .garden-view-button[aria-pressed="true"] { background:#eee; color:#111; }
     #garden[hidden] { display:none !important; }
@@ -101,7 +101,14 @@ listView.innerHTML = `
     <div id="project-list-items" class="project-list-items"></div>
 `;
 
-garden.parentElement.insertBefore(viewControls, garden.parentElement.firstChild);
+document.body.insertBefore(viewControls, garden.parentElement);
+const siteHeader = document.querySelector(".site-header");
+function positionViewControls() {
+    const headerBottom = siteHeader?.getBoundingClientRect().bottom ?? 0;
+    viewControls.style.top = `${Math.max(12, headerBottom + 12)}px`;
+}
+positionViewControls();
+window.addEventListener("resize", positionViewControls);
 garden.parentElement.insertBefore(listView, garden.nextSibling);
 
 const listSearch = listView.querySelector("#project-list-search");
